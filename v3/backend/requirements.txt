@@ -1,0 +1,14 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-dotenv
+sqlalchemy
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+pydantic[email]
+langchain-google-genai>=2.0.0
+langchain-chroma
+langchain-text-splitters
+langchain-community
+google-genai
+rank-bm25==0.2.2

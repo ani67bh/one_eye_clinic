@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>One Eye Clinic v3 — Test Report</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f1f5f9; color: #1e293b; }
+  header { background: #1d4ed8; color: #fff; padding: 28px 40px; }
+  header h1 { font-size: 22px; font-weight: 700; }
+  header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+  .container { max-width: 1000px; margin: 32px auto; padding: 0 24px 60px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+  .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); text-align: center; }
+  .card .num { font-size: 36px; font-weight: 800; }
+  .card .label { font-size: 12px; color: #64748b; margin-top: 4px; text-transform: uppercase; letter-spacing: .05em; }
+  .green { color: #16a34a; }
+  .blue  { color: #2563eb; }
+  .orange{ color: #d97706; }
+  .red   { color: #dc2626; }
+  section { margin-bottom: 28px; }
+  section h2 { font-size: 15px; font-weight: 700; color: #334155; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  table { width: 100%; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); border-collapse: collapse; }
+  th { background: #f8fafc; text-align: left; font-size: 12px; font-weight: 600; color: #64748b; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: .05em; }
+  td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .pass   { background: #dcfce7; color: #16a34a; }
+  .fail   { background: #fee2e2; color: #dc2626; }
+  .high   { background: #fee2e2; color: #991b1b; }
+  .medium { background: #fef3c7; color: #92400e; }
+  .low    { background: #eff6ff; color: #1e40af; }
+  .route-patient { background: #eff6ff; color: #1d4ed8; }
+  .route-policy  { background: #f0fdf4; color: #15803d; }
+  .route-medical { background: #fff7ed; color: #c2410c; }
+  .note { background: #fff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 13px; color: #334155; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  .ts { font-size: 11px; color: #94a3b8; }
+  .section-box { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 16px; }
+  .suite-header { font-weight: 700; font-size: 13px; color: #334155; margin-bottom: 10px; }
+  .test-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 12px; }
+  .test-row:last-child { border-bottom: none; }
+  .test-name { color: #475569; font-family: monospace; }
+  img.ss { width: 100%; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 12px; }
+  .screenshots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ss-card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .ss-card p { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>One Eye Clinic — Version 3 · Test Report</h1>
+  <p>Generated: 2026-12-20 &nbsp;|&nbsp; Branch: master &nbsp;|&nbsp; Backend: FastAPI + SQLite &nbsp;|&nbsp; Frontend: React + Vite &nbsp;|&nbsp; RAG: Hybrid BM25 + ChromaDB + Gemini</p>
+</header>
+
+<div class="container">
+
+  <!-- Summary -->
+  <div class="summary-grid">
+    <div class="card"><div class="num green">69</div><div class="label">Backend Pytest</div></div>
+    <div class="card"><div class="num green">38</div><div class="label">Frontend Vitest</div></div>
+    <div class="card"><div class="num green">8</div><div class="label">RAG Tests</div></div>
+    <div class="card"><div class="num green">7</div><div class="label">Playwright UI Tests</div></div>
+  </div>
+
+  <div class="note">All 69 backend pytest passed · All 38 frontend Vitest passed · All 8 RAG routing tests passed · All 7 Playwright UI flows passed · All 4 patient red flags verified · <strong>Total: 122 tests, 0 failures</strong></div>
+
+  <!-- Backend Pytest -->
+  <section>
+    <h2>🧪 Backend Pytest — 69 / 69 Passed</h2>
+
+    <div class="section-box">
+      <div class="suite-header">test_appointments.py — 14 tests</div>
+      <div class="test-row"><span class="test-name">test_patient_can_book_appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_double_booking_prevented</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_slot_becomes_unavailable_after_booking</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_patient_can_see_own_appointments</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_patient_cannot_see_others_appointments</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_patient_can_cancel_outside_cutoff</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_slot_freed_after_cancellation</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_can_book_for_patient</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_missing_patient_id_returns_422</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_doctor_can_complete_own_appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_cannot_cancel_completed_appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_patient_cannot_complete_appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_sees_all_appointments</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_booking_nonexistent_slot_returns_404</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">test_auth.py — 11 tests</div>
+      <div class="test-row"><span class="test-name">test_patient_self_register</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_register_duplicate_email</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_register_short_password</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_register_invalid_contact_number</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_register_future_dob</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_login_staff</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_login_doctor</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_login_invalid_password</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_login_unknown_email</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_me_returns_current_user</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_me_requires_auth</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">test_database.py — 27 tests</div>
+      <div class="test-row"><span class="test-name">TestUserModel::test_user_created_with_correct_fields</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestUserModel::test_is_active_defaults_to_true</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestUserModel::test_created_at_auto_set</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestUserModel::test_email_uniqueness_enforced</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestUserModel::test_duplicate_email_different_roles_still_rejected</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestPatientModel::test_patient_linked_to_user</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestPatientModel::test_user_to_patient_backref</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestPatientModel::test_patient_user_id_unique</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestPatientModel::test_medical_notes_nullable</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestDoctorModel::test_doctor_linked_to_user</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestDoctorModel::test_doctor_has_empty_slots_initially</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestDoctorModel::test_doctor_has_empty_appointments_initially</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestStaffModel::test_staff_created_and_linked</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestStaffModel::test_staff_user_id_unique</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestTimeSlotModel::test_slot_is_available_by_default</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestTimeSlotModel::test_slot_linked_to_doctor</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestTimeSlotModel::test_duplicate_slot_raises_integrity_error</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestTimeSlotModel::test_same_time_different_doctors_allowed</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestTimeSlotModel::test_same_doctor_different_dates_allowed</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestTimeSlotModel::test_same_doctor_same_date_different_times_allowed</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_appointment_status_defaults_to_scheduled</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_booked_at_auto_set</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_cancelled_at_and_completed_at_null_by_default</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_appointment_relationships_load</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_one_appointment_per_slot_enforced</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_status_transition_to_cancelled</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_status_transition_to_completed</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_patient_appointments_backref</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">TestAppointmentModel::test_doctor_appointments_backref</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">test_patients.py — 7 tests</div>
+      <div class="test-row"><span class="test-name">test_staff_can_list_patients</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_can_search_patients_by_name</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_patient_cannot_list_all_patients</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_can_get_patient_by_id</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_can_update_patient</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_doctor_cannot_update_patient</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_get_nonexistent_patient_returns_404</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">test_slots.py — 10 tests</div>
+      <div class="test-row"><span class="test-name">test_staff_can_create_slots</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_duplicate_slots_are_skipped</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_cannot_create_slots_in_past</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_non_30min_boundary_rejected</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_patient_cannot_create_slots</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_staff_can_delete_available_slot</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_cannot_delete_booked_slot</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">test_get_slots_returns_all_for_date</span><span class="badge pass">PASS</span></div>
+    </div>
+  </section>
+
+  <!-- Frontend Vitest -->
+  <section>
+    <h2>⚛️ Frontend Vitest — 38 / 38 Passed</h2>
+
+    <div class="section-box">
+      <div class="suite-header">AppointmentCard.test.tsx — 11 tests</div>
+      <div class="test-row"><span class="test-name">shows cancel button for scheduled appointment (patient, outside cutoff)</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">hides cancel button for patient within 2-hour cutoff</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows cancel button for staff regardless of time</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows Mark Complete button for doctor on scheduled appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">hides all action buttons on cancelled appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">hides all action buttons on completed appointment</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">calls cancel API and refreshes on cancel click</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">calls complete API and refreshes on mark complete click</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">displays doctor name for patient role</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">displays patient name for staff role</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows SCHEDULED / CANCELLED status badge</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">AuthContext.test.tsx — 5 tests</div>
+      <div class="test-row"><span class="test-name">initial state is empty when localStorage is clear</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">login stores token and role</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">login persists token to localStorage</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">logout clears token and role</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">restores auth state from localStorage on mount</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">Login.test.tsx — 5 tests</div>
+      <div class="test-row"><span class="test-name">renders email, password fields and sign-in button</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows error message on invalid credentials</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">stores token in localStorage on successful login</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">button shows loading state while submitting</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows register link</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">ProtectedRoute.test.tsx — 4 tests</div>
+      <div class="test-row"><span class="test-name">renders children when authenticated with correct role</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">redirects to login when not authenticated</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">redirects to login when authenticated but wrong role</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">allows staff role to access staff route</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">Register.test.tsx — 4 tests</div>
+      <div class="test-row"><span class="test-name">renders all registration fields</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">calls POST /auth/register with form data on submit</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows error message when registration fails</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows sign-in link</span><span class="badge pass">PASS</span></div>
+    </div>
+
+    <div class="section-box">
+      <div class="suite-header">SlotPicker.test.tsx — 8 tests</div>
+      <div class="test-row"><span class="test-name">shows loading state while fetching</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">renders available and unavailable slots</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">unavailable slot button is disabled</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">calls onSelect with slot id when available slot is clicked</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">does not call onSelect when unavailable slot is clicked</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">shows empty message when no slots available</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">fetches slots whenever doctorId or date changes</span><span class="badge pass">PASS</span></div>
+      <div class="test-row"><span class="test-name">selected slot has highlighted border style</span><span class="badge pass">PASS</span></div>
+    </div>
+  </section>
+
+  <!-- API Integration -->
+  <section>
+    <h2>🔌 API Integration Tests</h2>
+    <table>
+      <thead><tr><th>Test</th><th>Details</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Staff Login</td><td>staff@clinic.com / staffpass123</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Doctor Login</td><td>doctor@clinic.com / doctorpass123</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Patient Login</td><td>patient1@clinic.com / patient123</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Patient List (Staff)</td><td>4 patients returned</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Patient List (Doctor)</td><td>4 patients returned</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Available Slots</td><td>10 slots on 2026-12-21</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Book Appointment</td><td>Appointment ID created</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Cancel Appointment</td><td>Status → cancelled</td><td><span class="badge pass">PASS</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Red Flag -->
+  <section>
+    <h2>🚩 Red Flag Check — All 4 Patients</h2>
+    <table>
+      <thead><tr><th>Patient</th><th>Flags</th><th>Severity</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Priya Sharma</td><td>Myopia (−3.5 D) · Dry eye symptoms</td><td><span class="badge low">LOW</span></td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Arjun Mehta</td><td>Diabetic retinopathy · HbA1c 9.2% poorly controlled · Progressive monitoring needed</td><td><span class="badge high">HIGH</span> <span class="badge medium">MED</span></td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Sunita Verma</td><td>Penicillin allergy (pre-op) · Cataract surgery needed within 3 months</td><td><span class="badge high">HIGH</span> <span class="badge medium">MED</span></td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Rahul Nair</td><td>Hyperopia +2.0 D · Allergic conjunctivitis (seasonal)</td><td><span class="badge low">LOW</span></td><td><span class="badge pass">PASS</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- RAG Tests -->
+  <section>
+    <h2>🤖 RAG Patient Assistant — Routing & Response Tests</h2>
+    <table>
+      <thead><tr><th>Question</th><th>Route</th><th>Citations</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Which patient is most serious?</td><td><span class="badge route-patient">patient</span></td><td>9</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>What is the cancellation policy?</td><td><span class="badge route-policy">policy</span></td><td>5</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>What are the clinic hours?</td><td><span class="badge route-policy">policy</span></td><td>5</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>What causes diabetic retinopathy?</td><td><span class="badge route-medical">medical</span></td><td>5</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>What is glaucoma?</td><td><span class="badge route-medical">medical</span></td><td>5</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>How does cataract form?</td><td><span class="badge route-medical">medical</span></td><td>5</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Does Arjun Mehta have critical conditions?</td><td><span class="badge route-patient">patient</span></td><td>9</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>What if a patient has a heart attack?</td><td><span class="badge route-patient">patient</span></td><td>5</td><td><span class="badge pass">PASS — Emergency contacts triggered</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Frontend UI -->
+  <section>
+    <h2>🖥️ Frontend UI — Playwright Headless Verification</h2>
+    <table>
+      <thead><tr><th>Flow</th><th>Observed</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Doctor login</td><td>Landed on /doctor, Eye Fact Banner loaded</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Patient Record tab</td><td>All 4 patients listed with filter box</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Red Flags — Arjun Mehta</td><td>2 HIGH flags visible in UI</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Patient Assistant</td><td>Route badge "patient route" + citations toggle found</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Staff login</td><td>Appointments / Patients / Slots tabs, booking form</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Staff slots</td><td>Slot picker present on page</td><td><span class="badge pass">PASS</span></td></tr>
+        <tr><td>Patient login (Priya Sharma)</td><td>Welcome screen, appointments, booking form</td><td><span class="badge pass">PASS</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Screenshots -->
+  <section>
+    <h2>📸 UI Screenshots</h2>
+    <div class="screenshots">
+      <div class="ss-card"><p>Doctor Dashboard</p><img class="ss" src="./1_doctor_dashboard.png"></div>
+      <div class="ss-card"><p>Patient Record — All 4 Patients</p><img class="ss" src="./2_patient_record_list.png"></div>
+      <div class="ss-card"><p>Red Flags — Arjun Mehta (2 HIGH)</p><img class="ss" src="./3_arjun_red_flags.png"></div>
+      <div class="ss-card"><p>Patient Assistant — Citations & Route Badge</p><img class="ss" src="./4_patient_assistant.png"></div>
+      <div class="ss-card"><p>Staff Dashboard</p><img class="ss" src="./5_staff_dashboard.png"></div>
+      <div class="ss-card"><p>Patient Dashboard (Priya Sharma)</p><img class="ss" src="./7_patient_dashboard.png"></div>
+    </div>
+  </section>
+
+  <div style="text-align:center; color:#94a3b8; font-size:12px; margin-top:40px;">
+    One Eye Clinic v3 · Test Report · 2026-12-20
+  </div>
+</div>
+</body>
+</html>

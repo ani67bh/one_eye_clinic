@@ -2,6 +2,12 @@
 clinic.db
 *.db
 
+# RAG vector store (regenerate with ingest.py)
+chroma_db/
+
+# Test screenshots
+*.png
+
 # Python
 __pycache__/
 *.pyc
