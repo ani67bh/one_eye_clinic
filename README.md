@@ -77,7 +77,7 @@ cd backend
 venv/bin/pytest tests/ -v
 ```
 
-### Default Credentials (v1)
+### Demo Credentials (v1)
 
 | Role | Email | Password |
 |---|---|---|
@@ -191,7 +191,7 @@ backend/venv/bin/python ingest.py
 
 ---
 
-## Default Credentials (v3)
+## Demo Credentials (v3)
 
 | Role | Email | Password |
 |---|---|---|
