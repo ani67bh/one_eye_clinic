@@ -57,6 +57,43 @@ Each story included:
 
 ---
 
+## Version 2 — AI-Powered Features
+
+Version 2 (`v2/`) builds on v1 by adding three AI features powered by **LangChain + Google Gemini**.
+
+### New Features
+
+| Feature | Description |
+|---|---|
+| **Eye Fact Banner** | AI-generated eye health fact shown on Patient and Doctor dashboards. Loads a local fallback instantly, then silently swaps in a fresh AI fact in the background. "New fact" button available on demand. |
+| **Visit Summary** | Doctor generates an AI-written clinical summary per appointment via Gemini, or writes/edits it manually. Saved to the database and automatically appended to the patient's Medical Notes with a date stamp. |
+| **Red Flag Check** | Analyses patient medical notes for concerning symptoms. Returns flagged issues with severity: `low` / `medium` / `high`. Available to doctors and staff. |
+
+### Tech Additions
+
+- `langchain-google-genai` — LangChain wrapper for Gemini
+- `google-genai` — direct SDK for Red Flag Check (fast ~2s response)
+- `backend/services/ai_service.py` — all AI logic
+- `backend/routers/ai.py` — `/ai/eye-fact`, `/ai/visit-summary`, `/ai/red-flag-check`
+- Also includes a standalone RAG pipeline in `v2/rag/` and `v2/rag_db/`
+
+### How to Run (v2)
+
+```bash
+cd v2/backend
+python3.12 -m venv venv
+venv/bin/pip install -r requirements.txt
+venv/bin/python seed.py
+venv/bin/uvicorn main:app --reload --port 8000
+
+cd v2/frontend
+npm install && npm run dev
+```
+
+**Requires:** `GOOGLE_API_KEY` in `v2/backend/.env`
+
+---
+
 ## Version 3 — RAG-Powered Clinic Assistant
 
 The latest version (`v3/`) adds an AI Patient Assistant built on a production-grade RAG pipeline.
