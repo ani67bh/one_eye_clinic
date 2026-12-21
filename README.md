@@ -192,6 +192,7 @@ backend/venv/bin/python ingest.py
 ---
 
 ## Demo Credentials (v3)
+## Demo accounts for testing only
 
 | Role | Email | Password |
 |---|---|---|
