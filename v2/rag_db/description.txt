@@ -1,0 +1,173 @@
+One Eye Clinic — RAG over Database (rag_db)
+================================================================================
+
+WHAT THIS IS
+------------
+A Retrieval-Augmented Generation (RAG) pipeline that answers questions about
+clinic patients and policies using:
+  - LIVE patient records from clinic.db (SQLite database)
+  - Sample patient text files from rag/documents/ (for testing)
+  - Clinic policy and eye conditions reference documents
+
+The key difference from rag/ (text files only):
+  rag/      → static .txt files, manually maintained
+  rag_db/   → pulls directly from the clinic's live database, auto-syncs
+              when db_ingest.py is re-run
+
+================================================================================
+FOLDER STRUCTURE
+================================================================================
+
+v2/rag_db/
+  db_ingest.py        ← reads clinic.db + text files, builds vector store
+  rag_db_service.py   ← core ask() function used by chat.py
+  chat.py             ← interactive Q&A loop (type question, get answer)
+  chroma_db/          ← vector database on disk (auto-created by db_ingest.py)
+  description.txt     ← this file
+
+Also reads from v2/rag/documents/:
+  patient_amit_sharma.txt    ← sample patient (vision loss, diabetes)
+  patient_priya_nair.txt     ← sample patient (myopia, glaucoma family history)
+  patient_suresh_menon.txt   ← sample patient (cataract surgery)
+  patient_meera_pillai.txt   ← sample patient (conjunctivitis)
+  clinic_policy.txt          ← cancellation, hours, follow-up rules
+  eye_conditions.txt         ← clinical reference for 6 conditions
+
+================================================================================
+HOW EACH FILE WORKS
+================================================================================
+
+1. DB_INGEST.PY — Building the Vector Store
+--------------------------------------------
+Run once at setup, and again whenever patient records are updated.
+
+Steps:
+  a. Sets DATABASE_URL env var to point to v2/backend/clinic.db (absolute path)
+     — prevents "no such table" errors when running from outside the backend dir
+
+  b. Queries ALL patients from clinic.db via SQLAlchemy ORM
+     For each patient, builds a formatted text document containing:
+       - Name, email, date of birth, contact number
+       - Full medical notes
+       - Complete appointment history (date, time, doctor, status)
+       - AI visit summary (if doctor generated one)
+
+  c. Loads ALL .txt files from v2/rag/documents/ as additional documents
+     (sample patients + clinic policy + eye conditions reference)
+
+  d. Splits all documents into chunks:
+       chunk_size = 300 words
+       chunk_overlap = 50 words
+     Overlap prevents important context from being split mid-sentence.
+
+  e. Embeds each chunk using: models/gemini-embedding-2 (Google Gemini)
+     Embedding = converting text to a list of numbers that captures meaning
+
+  f. Stores all vectors + text in ChromaDB (saved to chroma_db/ folder)
+     Clears and rebuilds from scratch each time (fresh sync)
+
+2. RAG_DB_SERVICE.PY — The ask() Function
+------------------------------------------
+Called by chat.py. Takes a question, returns an answer + source names.
+
+Flow:
+  a. Embed the question using the same model (gemini-embedding-2)
+  b. Search chroma_db for the 5 most similar chunks (k=5)
+  c. Build context string — each chunk is LABELLED with patient name or source:
+       [Amit Sharma]
+       Patient complains of sudden vision loss...
+
+       [eye_conditions]
+       Sudden vision loss is a medical emergency...
+
+     Labels allow the LLM to attribute answers to specific patients by name.
+
+  d. Send labelled context + question to LLM with this prompt:
+       "Each context block is labelled with [Patient Name] or [source].
+        Always refer to patients by their name in your answer.
+        Piece together related information to form a complete answer."
+
+  e. Return: answer text + list of source names (patient names or doc names)
+
+LLM: gemini-3.5-flash-lite
+
+3. CHAT.PY — Interactive Assistant
+------------------------------------
+Interactive loop. Type a question, get an answer, keep going.
+Type 'exit' to quit.
+
+================================================================================
+TECH STACK
+================================================================================
+
+Component             Detail
+--------------------  --------------------------------------------------
+Data source           SQLite (clinic.db) via SQLAlchemy ORM
+                      + .txt files from rag/documents/
+Text splitting        langchain-text-splitters
+                      chunk_size=300, chunk_overlap=50
+Embedding model       models/gemini-embedding-2 (Google Gemini)
+Vector database       ChromaDB (langchain-chroma), persisted to chroma_db/
+LLM for answers       gemini-3.5-flash-lite (via langchain-google-genai)
+Environment           Python 3.12, v2/backend/venv virtualenv
+
+================================================================================
+IMPROVEMENTS OVER rag/
+================================================================================
+
+Feature                  rag/              rag_db/
+-----------------------  ----------------  ----------------------------------
+Data source              Static .txt files  Live clinic.db + .txt files
+Real patient data        No                Yes (from actual registrations)
+Appointment history      No                Yes (all appointments per patient)
+Visit summaries          No                Yes (AI summaries from doctors)
+Patient name in answer   Sometimes misses  Yes (chunks are labelled by name)
+Sync with new data       Manual file edit  Re-run db_ingest.py
+
+================================================================================
+HOW TO USE
+================================================================================
+
+Step 1 — Build the vector store:
+  cd v2/rag_db
+  ../backend/venv/bin/python db_ingest.py
+
+Step 2 — Interactive chat:
+  ../backend/venv/bin/python chat.py
+
+Step 3 — When to re-ingest:
+  - A new patient registers in the app
+  - Staff updates a patient's medical notes
+  - A doctor generates or edits a visit summary
+  Just re-run: ../backend/venv/bin/python db_ingest.py
+
+================================================================================
+SAMPLE QUESTIONS IT CAN ANSWER
+================================================================================
+
+Patient queries:
+  "Which patient needs immediate attention?"
+  "Which patients have diabetes?"
+  "Who had cataract surgery and what was the outcome?"
+  "Which patients have a family history of glaucoma?"
+  "What medicines were prescribed?"
+
+Appointment queries:
+  "Who has a completed appointment?"
+  "What did the doctor note about Amit Sharma's visit?"
+  "Which patients have no visit summary yet?"
+
+Policy queries:
+  "What is the cancellation policy?"
+  "How often should diabetic patients be screened?"
+  "What are the emergency referral rules?"
+
+================================================================================
+LIMITATIONS
+================================================================================
+
+- Only answers from indexed data — does not know about patients not in the DB
+  or in the text files.
+- Free tier quota: gemini-3.5-flash-lite has limited daily requests.
+  If quota is hit, wait for reset or switch model in rag_db_service.py.
+- Re-ingest is full rebuild — not incremental. Fast for small datasets.
