@@ -55,6 +55,37 @@ Each story included:
 - JWT authentication, role-based access control
 - 107 automated tests passing
 
+### How to Run (v1)
+
+```bash
+# Backend
+cd backend
+python3.12 -m venv venv
+venv/bin/pip install -r requirements.txt
+cp .env.example .env               # set JWT_SECRET_KEY to a random string
+venv/bin/python seed.py            # creates staff + doctor accounts
+venv/bin/uvicorn main:app --reload --port 8000
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:3000
+
+# Run tests
+cd backend
+venv/bin/pytest tests/ -v
+```
+
+### Default Credentials (v1)
+
+| Role | Email | Password |
+|---|---|---|
+| Staff | staff@clinic.com | staffpass123 |
+| Doctor | doctor@clinic.com | doctorpass123 |
+
+Patients self-register via the `/register` page.
+
 ---
 
 ## Version 2 — AI-Powered Features
