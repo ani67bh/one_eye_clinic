@@ -1,6 +1,6 @@
 # One Eye Clinic
 
-A full-stack eye clinic management system built iteratively across three versions — from a spec-driven baseline to a RAG-powered AI assistant.
+A full-stack eye clinic management system built iteratively across four versions — from a spec-driven baseline to a LangGraph-powered conversational booking agent.
 
 ---
 
@@ -11,6 +11,7 @@ A full-stack eye clinic management system built iteratively across three version
 | v1 | `backend/` + `frontend/` | Baseline clinic app — SDD build via Speckit | 107 |
 | v2 | `v2/` | AI features added (Eye Fact, Visit Summary, Red Flag Check) | — |
 | v3 | `v3/` | Full RAG integration, hybrid retrieval, specialty routing | 122 |
+| **v4** | **`v4/`** | **LangGraph Booking Agent — conversational book/cancel/reschedule** | **252** |
 
 ---
 
@@ -152,6 +153,83 @@ See `v3/test_report.md` for the full report.
 
 ---
 
+## Version 4 — LangGraph Booking Agent
+
+Version 4 (`v4/`) builds on v3 by adding a conversational **Booking Agent** powered by LangGraph. Staff can book, cancel, and reschedule appointments through a natural-language chat interface, with human-in-the-loop confirmation before any write operation.
+
+### New Features
+
+| Feature | Description |
+|---|---|
+| **Booking Agent** | Staff chat → LangGraph intent classifier → read (immediate) or write (confirmation required) |
+| **Human-in-the-Loop** | Confirmation card shown before every book / cancel / reschedule. Green = book, red = cancel, orange = reschedule |
+| **Natural Language Resolution** | Cancel and reschedule find appointments by patient name automatically — no IDs needed |
+| **Conversational Clarification** | If reschedule lacks a date/time, agent asks and shows the existing appointment details |
+| **Chat Persistence** | Conversation history survives tab navigation via `sessionStorage` |
+| **Patient Dashboard Refresh** | Appointments auto-refresh on window focus; manual Refresh button added |
+
+### Architecture
+
+```
+Staff chat → classify_intent (Gemini) → route:
+  read intent    → execute_read   → reply immediately
+  write intent   → prepare_write  → confirmation card  →  execute on confirm
+```
+
+### Tech Additions (v4)
+
+- `langgraph` — stateful agent graph with `MemorySaver` checkpointer
+- `booking_agent_service.py` — intent classifier, write executors, human-in-the-loop
+- `BookingAssistant.tsx` — chat UI with confirmation cards and sessionStorage persistence
+- `run_tests.py` — unified test runner generating `test_report.html` + `test_report.md`
+
+### Test Results (2026-12-22)
+
+**252 tests · 0 failures**
+
+| Suite | Tests |
+|---|---|
+| Core API (pytest) | 69 |
+| RAG Service (pytest) | 77 |
+| Booking Agent (pytest) | 46 |
+| Frontend Unit (vitest) | 38 |
+| E2E — Playwright | 22 |
+
+See `v4/test_report.md` for the full per-test breakdown.
+
+### How to Run (v4)
+
+```bash
+# First time setup
+cd v4/backend
+python3.12 -m venv venv
+venv/bin/pip install bcrypt --only-binary=:all:
+venv/bin/pip install -r requirements.txt
+venv/bin/python seed.py          # staff, doctor, 4 patients, 140 slots
+
+# Build RAG vector store
+cd v4
+backend/venv/bin/python ingest.py
+
+# Start backend (port 8000)
+cd v4/backend
+venv/bin/uvicorn main:app --reload --port 8000
+
+# Start frontend (port 3000)
+cd v4/frontend
+npm install && npm run dev
+# Open http://localhost:3000
+
+# Run all tests + regenerate reports
+cd v4
+backend/venv/bin/python run_tests.py          # full suite (needs both servers)
+backend/venv/bin/python run_tests.py --skip-e2e   # backend + unit only
+```
+
+**Requires:** `GOOGLE_API_KEY` in `v4/backend/.env`
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -160,45 +238,22 @@ See `v3/test_report.md` for the full report.
 | Frontend | React (TypeScript), Vite |
 | Auth | JWT (python-jose), Passlib |
 | AI / LLM | Google Gemini (gemini-3.5-flash-lite) via LangChain |
+| Agent | LangGraph (stateful graph, MemorySaver, interrupt_before) |
 | RAG | ChromaDB + BM25 (rank-bm25), Reciprocal Rank Fusion |
-| Embeddings | models/gemini-embedding-2 |
+| Embeddings | gemini-embedding-2 |
 | Testing | Pytest, Vitest, Playwright |
 
 ---
 
-## How to Run (v3)
-
-```bash
-# Backend
-cd v3/backend
-python3.12 -m venv venv
-venv/bin/pip install -r requirements.txt
-venv/bin/python seed.py
-venv/bin/uvicorn main:app --reload --port 8000
-
-# Frontend
-cd v3/frontend
-npm install
-npm run dev
-# Open http://localhost:3000
-
-# RAG ingest (run once, then after patient updates)
-cd v3
-backend/venv/bin/python ingest.py
-```
-
-**Requires:** `GOOGLE_API_KEY` in `v3/backend/.env`
-
----
-
-## Demo Credentials (v3)
-## Demo accounts for testing only
+## Demo Credentials (all versions)
 
 | Role | Email | Password |
 |---|---|---|
 | Staff | staff@clinic.com | staffpass123 |
 | Doctor | doctor@clinic.com | doctorpass123 |
-| Patient 1 | patient1@clinic.com | patient123 |
-| Patient 2 | patient2@clinic.com | patient123 |
-| Patient 3 | patient3@clinic.com | patient123 |
-| Patient 4 | patient4@clinic.com | patient123 |
+| Patient 1 | patient1@clinic.com | patient123 — Priya Sharma (Myopia) |
+| Patient 2 | patient2@clinic.com | patient123 — Arjun Mehta (Diabetic retinopathy) |
+| Patient 3 | patient3@clinic.com | patient123 — Sunita Verma (Cataract) |
+| Patient 4 | patient4@clinic.com | patient123 — Rahul Nair (Conjunctivitis) |
+
+> **Note (v4):** The seed does not create appointments. Book at least one via the Staff Dashboard or Booking Assistant before testing cancel / reschedule.

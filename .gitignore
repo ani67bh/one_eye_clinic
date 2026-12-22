@@ -2,6 +2,18 @@
 clinic.db
 *.db
 
+# Generated intermediate test artifacts (root v4/test_report.* are kept)
+v4/backend/pytest-report.json
+v4/backend/test_report.html
+v4/frontend/vitest-report.json
+v4/frontend/test_report.html
+v4/frontend/e2e/playwright-results.json
+v4/frontend/test-results/
+
+# Frontend build output
+v4/frontend/assets/
+v4/frontend/html.meta.json.gz
+
 # RAG vector store (regenerate with ingest.py)
 chroma_db/
 
