@@ -1,0 +1,9 @@
+# Eval-only dependencies — install AFTER requirements.txt
+# These have heavier transitive deps (datasets, transformers, etc.)
+#
+# Usage:
+#   venv/bin/pip install -r requirements.txt
+#   venv/bin/pip install -r requirements-evals.txt
+
+ragas>=0.2.0
+datasets>=2.0.0
