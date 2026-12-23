@@ -1,0 +1,180 @@
+[
+  {
+    "id": "BA-001",
+    "message": "Book an appointment for Priya Sharma tomorrow at 11am",
+    "expected_intent": "book",
+    "expected_entities": {
+      "patient_name": "Priya Sharma",
+      "slot_time": "11:00"
+    },
+    "category": "book"
+  },
+  {
+    "id": "BA-002",
+    "message": "Cancel Arjun Mehta's appointment",
+    "expected_intent": "cancel",
+    "expected_entities": {
+      "patient_name": "Arjun Mehta"
+    },
+    "category": "cancel"
+  },
+  {
+    "id": "BA-003",
+    "message": "Reschedule Sunita Verma's appointment to December 25 at 2pm",
+    "expected_intent": "reschedule",
+    "expected_entities": {
+      "patient_name": "Sunita Verma",
+      "slot_time": "14:00"
+    },
+    "category": "reschedule"
+  },
+  {
+    "id": "BA-004",
+    "message": "What slots are available tomorrow?",
+    "expected_intent": "read",
+    "expected_entities": {},
+    "category": "read"
+  },
+  {
+    "id": "BA-005",
+    "message": "Show Rahul Nair's appointments",
+    "expected_intent": "read",
+    "expected_entities": {
+      "patient_name": "Rahul Nair"
+    },
+    "category": "read"
+  },
+  {
+    "id": "BA-006",
+    "message": "Book Priya for 9am on Monday",
+    "expected_intent": "book",
+    "expected_entities": {
+      "patient_name": "Priya Sharma",
+      "slot_time": "09:00"
+    },
+    "category": "book"
+  },
+  {
+    "id": "BA-007",
+    "message": "Cancel appointment number 3",
+    "expected_intent": "cancel",
+    "expected_entities": {
+      "appointment_id": 3
+    },
+    "category": "cancel"
+  },
+  {
+    "id": "BA-008",
+    "message": "Move Arjun's appointment to next Friday at 3pm",
+    "expected_intent": "reschedule",
+    "expected_entities": {
+      "patient_name": "Arjun Mehta",
+      "slot_time": "15:00"
+    },
+    "category": "reschedule"
+  },
+  {
+    "id": "BA-009",
+    "message": "List all doctors",
+    "expected_intent": "read",
+    "expected_entities": {},
+    "category": "read"
+  },
+  {
+    "id": "BA-010",
+    "message": "Hello, can you help me?",
+    "expected_intent": "chat",
+    "expected_entities": {},
+    "category": "chat"
+  },
+  {
+    "id": "BA-011",
+    "message": "Book an appointment for Rahul Nair on January 5th at 10:30am",
+    "expected_intent": "book",
+    "expected_entities": {
+      "patient_name": "Rahul Nair",
+      "slot_time": "10:30"
+    },
+    "category": "book"
+  },
+  {
+    "id": "BA-012",
+    "message": "Cancel Sunita's upcoming appointment",
+    "expected_intent": "cancel",
+    "expected_entities": {
+      "patient_name": "Sunita Verma"
+    },
+    "category": "cancel"
+  },
+  {
+    "id": "BA-013",
+    "message": "What appointments does Priya have?",
+    "expected_intent": "read",
+    "expected_entities": {
+      "patient_name": "Priya Sharma"
+    },
+    "category": "read"
+  },
+  {
+    "id": "BA-014",
+    "message": "Reschedule appt 5 to slot 22",
+    "expected_intent": "reschedule",
+    "expected_entities": {
+      "appointment_id": 5,
+      "new_timeslot_id": 22
+    },
+    "category": "reschedule"
+  },
+  {
+    "id": "BA-015",
+    "message": "Book for Arjun Mehta at 2:30 PM on the 10th",
+    "expected_intent": "book",
+    "expected_entities": {
+      "patient_name": "Arjun Mehta",
+      "slot_time": "14:30"
+    },
+    "category": "book"
+  },
+  {
+    "id": "BA-016",
+    "message": "Show available slots for next Monday",
+    "expected_intent": "read",
+    "expected_entities": {},
+    "category": "read"
+  },
+  {
+    "id": "BA-017",
+    "message": "I want to cancel Rahul Nair's scheduled visit",
+    "expected_intent": "cancel",
+    "expected_entities": {
+      "patient_name": "Rahul Nair"
+    },
+    "category": "cancel"
+  },
+  {
+    "id": "BA-018",
+    "message": "Change Priya's appointment to tomorrow at 9:30am",
+    "expected_intent": "reschedule",
+    "expected_entities": {
+      "patient_name": "Priya Sharma",
+      "slot_time": "09:30"
+    },
+    "category": "reschedule"
+  },
+  {
+    "id": "BA-019",
+    "message": "What is today's date?",
+    "expected_intent": "chat",
+    "expected_entities": {},
+    "category": "chat"
+  },
+  {
+    "id": "BA-020",
+    "message": "Book slot 15 for patient 2",
+    "expected_intent": "book",
+    "expected_entities": {
+      "timeslot_id": 15
+    },
+    "category": "book"
+  }
+]

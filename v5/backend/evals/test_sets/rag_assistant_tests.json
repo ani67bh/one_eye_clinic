@@ -1,0 +1,122 @@
+[
+  {
+    "id": "RAG-001",
+    "question": "What is Priya Sharma's eye condition?",
+    "expected_route": "patient",
+    "expected_sources": ["Priya Sharma"],
+    "expected_contains": ["myopia"],
+    "category": "patient"
+  },
+  {
+    "id": "RAG-002",
+    "question": "What is the cancellation policy?",
+    "expected_route": "policy",
+    "expected_sources": ["clinic_policy"],
+    "expected_contains": ["cancel"],
+    "category": "policy"
+  },
+  {
+    "id": "RAG-003",
+    "question": "What is glaucoma?",
+    "expected_route": "medical",
+    "expected_sources": ["eye_conditions"],
+    "expected_contains": ["pressure", "optic"],
+    "category": "medical"
+  },
+  {
+    "id": "RAG-004",
+    "question": "Which patient has diabetic retinopathy?",
+    "expected_route": "patient",
+    "expected_sources": ["Arjun Mehta"],
+    "expected_contains": ["Arjun", "diabetic"],
+    "category": "patient"
+  },
+  {
+    "id": "RAG-005",
+    "question": "What are the clinic opening hours?",
+    "expected_route": "policy",
+    "expected_sources": ["clinic_policy"],
+    "expected_contains": ["hours", "open"],
+    "category": "policy"
+  },
+  {
+    "id": "RAG-006",
+    "question": "What are the symptoms of cataracts?",
+    "expected_route": "medical",
+    "expected_sources": ["eye_conditions"],
+    "expected_contains": ["vision", "cloudy"],
+    "category": "medical"
+  },
+  {
+    "id": "RAG-007",
+    "question": "Does Sunita Verma have any drug allergies?",
+    "expected_route": "patient",
+    "expected_sources": ["Sunita Verma"],
+    "expected_contains": ["penicillin"],
+    "category": "patient"
+  },
+  {
+    "id": "RAG-008",
+    "question": "How do I book an appointment?",
+    "expected_route": "policy",
+    "expected_sources": ["clinic_policy"],
+    "expected_contains": ["book", "appointment"],
+    "category": "policy"
+  },
+  {
+    "id": "RAG-009",
+    "question": "What is the difference between myopia and hyperopia?",
+    "expected_route": "medical",
+    "expected_sources": ["eye_conditions"],
+    "expected_contains": ["near", "far"],
+    "category": "medical"
+  },
+  {
+    "id": "RAG-010",
+    "question": "Which patient has the most serious condition?",
+    "expected_route": "patient",
+    "expected_sources": ["Arjun Mehta"],
+    "expected_contains": ["diabetic", "HbA1c"],
+    "category": "patient_comparative"
+  },
+  {
+    "id": "RAG-011",
+    "question": "What is Rahul Nair's diagnosis?",
+    "expected_route": "patient",
+    "expected_sources": ["Rahul Nair"],
+    "expected_contains": ["conjunctivitis", "hyperopia"],
+    "category": "patient"
+  },
+  {
+    "id": "RAG-012",
+    "question": "What is the treatment for macular degeneration?",
+    "expected_route": "medical",
+    "expected_sources": ["eye_conditions"],
+    "expected_contains": ["treatment"],
+    "category": "medical"
+  },
+  {
+    "id": "RAG-013",
+    "question": "What is the refund policy for cancelled appointments?",
+    "expected_route": "policy",
+    "expected_sources": ["clinic_policy"],
+    "expected_contains": ["refund", "cancel"],
+    "category": "policy"
+  },
+  {
+    "id": "RAG-014",
+    "question": "Give a summary of all patients",
+    "expected_route": "patient",
+    "expected_sources": ["Priya Sharma", "Arjun Mehta", "Sunita Verma", "Rahul Nair"],
+    "expected_contains": ["Priya", "Arjun", "Sunita", "Rahul"],
+    "category": "patient_comparative"
+  },
+  {
+    "id": "RAG-015",
+    "question": "Explain what causes dry eyes",
+    "expected_route": "medical",
+    "expected_sources": ["eye_conditions"],
+    "expected_contains": ["tear", "dry"],
+    "category": "medical"
+  }
+]
