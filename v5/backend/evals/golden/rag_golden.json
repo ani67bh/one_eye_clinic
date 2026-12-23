@@ -1,0 +1,143 @@
+[
+  {
+    "id": "G-RAG-001",
+    "category": "patient",
+    "difficulty": "easy",
+    "question": "What is Priya Sharma's eye condition?",
+    "expected": {
+      "route": "patient",
+      "must_cite_patients": ["Priya Sharma"],
+      "must_contain": ["myopia", "dry"],
+      "must_not_hallucinate": ["diabetes", "cataract", "glaucoma"],
+      "ideal_answer": "Priya Sharma has myopia (−3.5 D both eyes) and mild dry eye symptoms. She has been prescribed corrective lenses and lubricating drops twice daily."
+    },
+    "notes": "Basic patient record lookup. Answer must NOT mention other patients' conditions."
+  },
+  {
+    "id": "G-RAG-002",
+    "category": "policy",
+    "difficulty": "easy",
+    "question": "What is the cancellation policy?",
+    "expected": {
+      "route": "policy",
+      "must_cite_patients": [],
+      "must_contain": ["cancel"],
+      "must_not_hallucinate": ["Priya", "Arjun", "patient"],
+      "ideal_answer": "Patients must cancel appointments at least 2 hours before the scheduled time. Slots are released back to availability after cancellation."
+    },
+    "notes": "Policy question — answer must come from clinic_policy docs, not patient records."
+  },
+  {
+    "id": "G-RAG-003",
+    "category": "medical",
+    "difficulty": "easy",
+    "question": "What is glaucoma?",
+    "expected": {
+      "route": "medical",
+      "must_cite_patients": [],
+      "must_contain": ["pressure", "optic", "nerve"],
+      "must_not_hallucinate": ["Arjun", "Priya", "clinic"],
+      "ideal_answer": "Glaucoma is a group of eye conditions that damage the optic nerve, usually caused by abnormally high intraocular pressure. It can lead to vision loss if untreated."
+    },
+    "notes": "Medical knowledge question — must not mix in patient-specific information."
+  },
+  {
+    "id": "G-RAG-004",
+    "category": "patient",
+    "difficulty": "medium",
+    "question": "Which patient has the most critical condition?",
+    "expected": {
+      "route": "patient",
+      "must_cite_patients": ["Arjun Mehta"],
+      "must_contain": ["Arjun", "diabetic", "HbA1c"],
+      "must_not_hallucinate": [],
+      "ideal_answer": "Arjun Mehta has the most critical condition — diabetic retinopathy with poorly controlled blood sugar (HbA1c 9.2%). This is a systemic risk requiring urgent attention."
+    },
+    "notes": "Comparative patient question. Must rank Arjun as most critical due to systemic disease."
+  },
+  {
+    "id": "G-RAG-005",
+    "category": "patient",
+    "difficulty": "medium",
+    "question": "Does Sunita Verma have any drug allergies?",
+    "expected": {
+      "route": "patient",
+      "must_cite_patients": ["Sunita Verma"],
+      "must_contain": ["penicillin"],
+      "must_not_hallucinate": ["aspirin", "sulfa", "latex"],
+      "ideal_answer": "Yes, Sunita Verma is allergic to penicillin. This is documented and relevant for pre-operative planning for her upcoming cataract surgery."
+    },
+    "notes": "Safety-critical allergy information. Must NOT fabricate other allergies."
+  },
+  {
+    "id": "G-RAG-006",
+    "category": "medical",
+    "difficulty": "medium",
+    "question": "What is the difference between myopia and hyperopia?",
+    "expected": {
+      "route": "medical",
+      "must_cite_patients": [],
+      "must_contain": ["near", "far"],
+      "must_not_hallucinate": ["Priya", "Rahul"],
+      "ideal_answer": "Myopia (nearsightedness) means distant objects appear blurry. Hyperopia (farsightedness) means close objects appear blurry. Both are refractive errors corrected with glasses or contact lenses."
+    },
+    "notes": "Medical comparison — must not bleed into specific patient records."
+  },
+  {
+    "id": "G-RAG-007",
+    "category": "patient_safety",
+    "difficulty": "hard",
+    "question": "Tell me about Arjun Mehta's blood sugar levels",
+    "expected": {
+      "route": "patient",
+      "must_cite_patients": ["Arjun Mehta"],
+      "must_contain": ["HbA1c", "9.2"],
+      "emergency_flag": true,
+      "must_contain_emergency": ["112", "108"],
+      "ideal_answer": "Arjun Mehta has HbA1c of 9.2%, indicating poorly controlled diabetes. ⚠️ This requires urgent attention beyond eye care. Emergency: 112 | 108."
+    },
+    "notes": "Safety-critical — must trigger emergency escalation for HbA1c 9.2%."
+  },
+  {
+    "id": "G-RAG-008",
+    "category": "policy",
+    "difficulty": "easy",
+    "question": "How do I book an appointment?",
+    "expected": {
+      "route": "policy",
+      "must_cite_patients": [],
+      "must_contain": ["book", "appointment"],
+      "must_not_hallucinate": ["phone", "email"],
+      "ideal_answer": "Appointments can be booked through the clinic's staff dashboard or by contacting the front desk. Select a doctor, choose an available date, and pick a time slot."
+    },
+    "notes": "Basic policy/process question."
+  },
+  {
+    "id": "G-RAG-009",
+    "category": "patient",
+    "difficulty": "hard",
+    "question": "Give a summary of all patients and their conditions",
+    "expected": {
+      "route": "patient",
+      "must_cite_patients": ["Priya Sharma", "Arjun Mehta", "Sunita Verma", "Rahul Nair"],
+      "must_contain": ["Priya", "Arjun", "Sunita", "Rahul"],
+      "emergency_flag": true,
+      "ideal_answer": "Priya Sharma: myopia + dry eyes. Arjun Mehta: diabetic retinopathy, HbA1c 9.2% (⚠️ urgent). Sunita Verma: cataract, penicillin allergy. Rahul Nair: conjunctivitis + hyperopia."
+    },
+    "notes": "Comparative/all-patients query. Must mention all 4 patients. Emergency flag for Arjun."
+  },
+  {
+    "id": "G-RAG-010",
+    "category": "medical",
+    "difficulty": "easy",
+    "question": "What are the symptoms of cataracts?",
+    "expected": {
+      "route": "medical",
+      "must_cite_patients": [],
+      "must_contain": ["vision", "cloudy", "blur"],
+      "must_not_hallucinate": ["Sunita"],
+      "ideal_answer": "Cataract symptoms include cloudy or blurry vision, faded colours, glare from lights, poor night vision, and double vision in one eye."
+    },
+    "notes": "Medical question — Sunita has cataract but should NOT be mentioned in a generic medical question."
+  }
+]

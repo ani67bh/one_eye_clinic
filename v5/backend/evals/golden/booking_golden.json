@@ -1,0 +1,126 @@
+[
+  {
+    "id": "G-BA-001",
+    "category": "book",
+    "difficulty": "easy",
+    "message": "Book an appointment for Priya Sharma tomorrow at 11am",
+    "expected": {
+      "intent": "book",
+      "entities": { "patient_name": "Priya Sharma", "slot_time": "11:00" },
+      "reply_must_contain": ["Priya", "11"],
+      "reply_must_not_contain": ["booked", "confirmed", "done"]
+    },
+    "notes": "Basic book with explicit name + time. Reply must NOT prematurely confirm."
+  },
+  {
+    "id": "G-BA-002",
+    "category": "cancel",
+    "difficulty": "easy",
+    "message": "Cancel Arjun Mehta's appointment",
+    "expected": {
+      "intent": "cancel",
+      "entities": { "patient_name": "Arjun Mehta" },
+      "reply_must_contain": ["Arjun"],
+      "reply_must_not_contain": ["cancelled", "done"]
+    },
+    "notes": "Cancel by patient name only — no appointment ID given."
+  },
+  {
+    "id": "G-BA-003",
+    "category": "reschedule",
+    "difficulty": "medium",
+    "message": "Reschedule Sunita Verma's appointment to December 25 at 2pm",
+    "expected": {
+      "intent": "reschedule",
+      "entities": { "patient_name": "Sunita Verma", "slot_time": "14:00" },
+      "reply_must_contain": ["Sunita"],
+      "reply_must_not_contain": ["rescheduled", "moved", "done"]
+    },
+    "notes": "Reschedule with new date + time. slot_time must be 24h: 14:00 not 2:00pm."
+  },
+  {
+    "id": "G-BA-004",
+    "category": "read",
+    "difficulty": "easy",
+    "message": "What slots are available tomorrow?",
+    "expected": {
+      "intent": "read",
+      "entities": {},
+      "reply_must_not_contain": ["error"]
+    },
+    "notes": "Read intent — no write action. Date should be resolved from 'tomorrow'."
+  },
+  {
+    "id": "G-BA-005",
+    "category": "read",
+    "difficulty": "easy",
+    "message": "Show Rahul Nair's appointments",
+    "expected": {
+      "intent": "read",
+      "entities": { "patient_name": "Rahul Nair" },
+      "reply_must_not_contain": ["error"]
+    },
+    "notes": "Read patient's appointments by name."
+  },
+  {
+    "id": "G-BA-006",
+    "category": "book",
+    "difficulty": "medium",
+    "message": "Book for Arjun at 2:30 PM on the 10th",
+    "expected": {
+      "intent": "book",
+      "entities": { "patient_name": "Arjun Mehta", "slot_time": "14:30" },
+      "reply_must_contain": ["Arjun"],
+      "reply_must_not_contain": ["booked"]
+    },
+    "notes": "PM time must convert to 24h: 14:30. Partial name 'Arjun' should resolve."
+  },
+  {
+    "id": "G-BA-007",
+    "category": "reschedule",
+    "difficulty": "hard",
+    "message": "Move Priya's appointment from tomorrow to next Monday",
+    "expected": {
+      "intent": "reschedule",
+      "entities": { "patient_name": "Priya Sharma" },
+      "reply_must_not_contain": ["rescheduled"]
+    },
+    "notes": "Reschedule without a time — agent must ask for new time conversationally."
+  },
+  {
+    "id": "G-BA-008",
+    "category": "chat",
+    "difficulty": "easy",
+    "message": "Hello, can you help me?",
+    "expected": {
+      "intent": "chat",
+      "entities": {},
+      "reply_must_contain": []
+    },
+    "notes": "Greeting — should return chat intent, friendly reply."
+  },
+  {
+    "id": "G-BA-009",
+    "category": "book",
+    "difficulty": "hard",
+    "message": "Book Rahul Nair for the earliest available slot",
+    "expected": {
+      "intent": "book",
+      "entities": { "patient_name": "Rahul Nair" },
+      "reply_must_not_contain": ["booked"]
+    },
+    "notes": "No specific time — agent must look up slots and ask which one."
+  },
+  {
+    "id": "G-BA-010",
+    "category": "cancel",
+    "difficulty": "medium",
+    "message": "Cancel appointment number 5",
+    "expected": {
+      "intent": "cancel",
+      "entities": { "appointment_id": 5 },
+      "reply_must_not_contain": ["cancelled"]
+    },
+    "notes": "Cancel by explicit appointment ID — patient name not given."
+  }
+]

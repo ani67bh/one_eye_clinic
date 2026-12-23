@@ -81,6 +81,8 @@ def trace_llm_call(
         **(metadata or {}),
     }
 
+    _all_traces.append(trace_data)
+
     client = _get_opik()
     if client:
         try:
@@ -148,6 +150,7 @@ def trace_llm_judge(
 # ── Session cost aggregator ───────────────────────────────────────────────────
 
 _session_costs: dict[str, float] = {}
+_all_traces:    list[dict]       = []
 
 
 def add_session_cost(session_id: str, cost_usd: float) -> None:
@@ -160,3 +163,7 @@ def get_session_cost(session_id: str) -> float:
 
 def get_all_costs() -> dict:
     return dict(_session_costs)
+
+
+def get_all_traces() -> list[dict]:
+    return list(_all_traces[-200:])
