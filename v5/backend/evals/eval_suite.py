@@ -51,8 +51,19 @@ def _opik_log(name: str, items: list[dict]) -> None:
         import opik
         client  = opik.Opik()
         dataset = client.get_or_create_dataset(name=name)
-        dataset.insert(items)
-        print(f"    → Logged {len(items)} items to Opik: '{name}'")
+        # Opik requires UUID item IDs — move our readable ID (BA-001, RAG-001)
+        # into the input payload and let Opik auto-generate its own UUID.
+        opik_items = [
+            {
+                "input":    {**r.get("input", {}), "test_id": r.get("id", "")},
+                "expected": r.get("expected", {}),
+                "actual":   r.get("actual", {}),
+                "scores":   r.get("scores", {}),
+            }
+            for r in items
+        ]
+        dataset.insert(opik_items)
+        print(f"    → Logged {len(opik_items)} items to Opik: '{name}'")
     except Exception as e:
         print(f"    → Opik skipped: {e}")
 
