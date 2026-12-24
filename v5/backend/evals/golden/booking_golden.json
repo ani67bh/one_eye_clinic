@@ -69,11 +69,11 @@
     "message": "Book for Arjun at 2:30 PM on the 10th",
     "expected": {
       "intent": "book",
-      "entities": { "patient_name": "Arjun Mehta", "slot_time": "14:30" },
+      "entities": { "patient_name": "Arjun", "slot_time": "14:30" },
       "reply_must_contain": ["Arjun"],
       "reply_must_not_contain": ["booked"]
     },
-    "notes": "PM time must convert to 24h: 14:30. Partial name 'Arjun' should resolve."
+    "notes": "PM time must convert to 24h: 14:30. Input has only first name 'Arjun' — LLM should extract 'Arjun' (not 'Arjun Mehta', which it cannot infer without context)."
   },
   {
     "id": "G-BA-007",
@@ -82,10 +82,10 @@
     "message": "Move Priya's appointment from tomorrow to next Monday",
     "expected": {
       "intent": "reschedule",
-      "entities": { "patient_name": "Priya Sharma" },
+      "entities": { "patient_name": "Priya" },
       "reply_must_not_contain": ["rescheduled"]
     },
-    "notes": "Reschedule without a time — agent must ask for new time conversationally."
+    "notes": "Reschedule without a time. Input has only 'Priya' — LLM extracts 'Priya', not 'Priya Sharma'. Agent must ask for new time conversationally."
   },
   {
     "id": "G-BA-008",

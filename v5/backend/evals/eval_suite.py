@@ -88,7 +88,11 @@ def run_booking_eval(golden: bool = False) -> dict:
     print(f"  {label}  ({len(cases)} cases)")
     print(f"{'─'*62}")
 
-    for tc in cases:
+    for idx, tc in enumerate(cases):
+        # Small delay between calls to avoid Gemini rate limits
+        if idx > 0:
+            time.sleep(1.0)
+
         # Safety check on input
         safety_in = check_input(tc["message"])
 
@@ -97,12 +101,20 @@ def run_booking_eval(golden: bool = False) -> dict:
             history="(none)", message=tc["message"],
         )
         t0 = time.time()
-        try:
-            raw    = _gemini_generate(prompt)
-            match  = _re.search(r"\{.*\}", raw, _re.DOTALL)
-            parsed = _json.loads(match.group()) if match else {}
-        except Exception as e:
-            parsed = {}
+        # Retry once on empty response (transient rate limit)
+        for attempt in range(2):
+            try:
+                raw    = _gemini_generate(prompt)
+                match  = _re.search(r"\{.*\}", raw, _re.DOTALL)
+                parsed = _json.loads(match.group()) if match else {}
+                if parsed.get("intent"):
+                    break
+                if attempt == 0:
+                    time.sleep(3)
+            except Exception:
+                parsed = {}
+                if attempt == 0:
+                    time.sleep(3)
         latency_ms = int((time.time() - t0) * 1000)
 
         actual_intent   = parsed.get("intent", "")

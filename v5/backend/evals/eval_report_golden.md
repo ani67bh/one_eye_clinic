@@ -1,6 +1,6 @@
 # One Eye Clinic v5 — Eval Suite Report
 
-**Generated:** 2026-12-24 08:46:48
+**Generated:** 2026-12-24 08:52:42
 
 ---
 
@@ -8,33 +8,33 @@
 
 | Suite | Passed | Total | Key Metric | Score |
 |---|---|---|---|---|
-| Booking Agent (Golden) | 9 | 10 | Intent Accuracy | ⚠️ 90.00% |
+| Booking Agent (Golden) | 10 | 10 | Intent Accuracy | ✅ 100.00% |
 | RAG Assistant (Golden) | 10 | 10 | Route Accuracy | ✅ 100.00% |
 
 
 ## Cost Summary
 
-- **Total cost:** $0.000507 USD
+- **Total cost:** $0.000511 USD
 
 - **Total calls:** 10
 
-- **Total tokens:** 4482
+- **Total tokens:** 4497
 
 
 **By component:**
 
-- booking_agent: 10 calls · 4482 tokens · $0.000507
+- booking_agent: 10 calls · 4497 tokens · $0.000511
 
 
 ---
 
 ## Booking Agent (Golden)
 
-- **intent_accuracy:** 0.9000
+- **intent_accuracy:** 1.0000
 
-- **entity_f1:** 0.5000
+- **entity_f1:** 0.7067
 
-- **passed:** 9
+- **passed:** 10
 
 - **total:** 10
 
@@ -49,11 +49,11 @@
 | G-BA-003 | Reschedule Sunita Verma's appointme | reschedule | reschedule | ✅1.0 | 0.80 |
 | G-BA-004 | What slots are available tomorrow? | read | read | ✅1.0 | 0.00 |
 | G-BA-005 | Show Rahul Nair's appointments | read | read | ✅1.0 | 1.00 |
-| G-BA-006 | Book for Arjun at 2:30 PM on the 10 | book | book | ✅1.0 | 0.40 |
-| G-BA-007 | Move Priya's appointment from tomor | reschedule | reschedule | ✅1.0 | 0.00 |
+| G-BA-006 | Book for Arjun at 2:30 PM on the 10 | book | book | ✅1.0 | 0.80 |
+| G-BA-007 | Move Priya's appointment from tomor | reschedule | reschedule | ✅1.0 | 0.67 |
 | G-BA-008 | Hello, can you help me? | chat | chat | ✅1.0 | 0.00 |
 | G-BA-009 | Book Rahul Nair for the earliest av | book | book | ✅1.0 | 1.00 |
-| G-BA-010 | Cancel appointment number 5 | cancel |  | ❌ | 0.00 |
+| G-BA-010 | Cancel appointment number 5 | cancel | cancel | ✅1.0 | 1.00 |
 
 
 ---
