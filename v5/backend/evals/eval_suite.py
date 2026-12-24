@@ -521,13 +521,19 @@ def main():
 
     costs = cost_summary()
 
-    # Write reports
-    out = Path(__file__).parent
-    md  = build_markdown_report(all_suites, costs)
-    (out / "eval_report.md").write_text(md, encoding="utf-8")
+    # Filename suffix: suite name or "all"
+    suffix = args.suite   # "booking" | "rag" | "golden" | "safety" | "all"
 
+    # Write reports
+    out  = Path(__file__).parent
+    md   = build_markdown_report(all_suites, costs)
     html = build_html_report(all_suites, costs)
-    (out / "eval_report.html").write_text(html, encoding="utf-8")
+
+    md_path   = out / f"eval_report_{suffix}.md"
+    html_path = out / f"eval_report_{suffix}.html"
+
+    md_path.write_text(md,   encoding="utf-8")
+    html_path.write_text(html, encoding="utf-8")
 
     print(f"\n{'='*62}")
     for s in all_suites:
@@ -536,7 +542,7 @@ def main():
         print(f"  {name:<35} {sm.get('passed','-')}/{sm.get('total','-')}")
     print(f"\n  Cost: ${costs['total_cost_usd']:.6f} USD  "
           f"({costs['total_calls']} calls, {costs['total_tokens']} tokens)")
-    print(f"\n  Reports: evals/eval_report.md  |  evals/eval_report.html")
+    print(f"\n  Reports: evals/{md_path.name}  |  evals/{html_path.name}")
     print(f"{'='*62}\n")
 
 
