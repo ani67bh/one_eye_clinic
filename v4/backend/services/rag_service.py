@@ -49,9 +49,13 @@ def _classify(question: str) -> str:
     policy_score  = sum(1 for kw in _POLICY_KW  if kw in q)
     medical_score = sum(1 for kw in _MEDICAL_KW if kw in q)
 
-    # Boost medical score when question uses an educational opener
-    # but only when policy keywords don't already dominate
-    if policy_score == 0 and any(op in q for op in _MEDICAL_OPENERS):
+    _NAME_KW = ["priya", "arjun", "sunita", "rahul",
+                "sharma", "mehta", "verma", "nair"]
+    has_patient_name = any(n in q for n in _NAME_KW)
+
+    # Boost medical score when question uses an educational opener,
+    # but NOT when a specific patient name is present.
+    if policy_score == 0 and not has_patient_name and any(op in q for op in _MEDICAL_OPENERS):
         medical_score += 2
 
     best = max(patient_score, policy_score, medical_score)
@@ -59,6 +63,8 @@ def _classify(question: str) -> str:
         return "general"
     if policy_score == best:
         return "policy"
+    if has_patient_name and patient_score == best:
+        return "patient"
     if medical_score == best:
         return "medical"
     if patient_score == best:

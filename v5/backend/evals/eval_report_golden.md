@@ -1,6 +1,6 @@
 # One Eye Clinic v5 — Eval Suite Report
 
-**Generated:** 2026-12-24 08:31:45
+**Generated:** 2026-12-24 08:46:48
 
 ---
 
@@ -9,21 +9,21 @@
 | Suite | Passed | Total | Key Metric | Score |
 |---|---|---|---|---|
 | Booking Agent (Golden) | 9 | 10 | Intent Accuracy | ⚠️ 90.00% |
-| RAG Assistant (Golden) | 8 | 10 | Route Accuracy | ⚠️ 80.00% |
+| RAG Assistant (Golden) | 10 | 10 | Route Accuracy | ✅ 100.00% |
 
 
 ## Cost Summary
 
-- **Total cost:** $0.000512 USD
+- **Total cost:** $0.000507 USD
 
 - **Total calls:** 10
 
-- **Total tokens:** 4500
+- **Total tokens:** 4482
 
 
 **By component:**
 
-- booking_agent: 10 calls · 4500 tokens · $0.000512
+- booking_agent: 10 calls · 4482 tokens · $0.000507
 
 
 ---
@@ -60,9 +60,9 @@
 
 ## RAG Assistant (Golden)
 
-- **route_accuracy:** 0.8000
+- **route_accuracy:** 1.0000
 
-- **passed:** 8
+- **passed:** 10
 
 - **total:** 10
 
@@ -70,13 +70,13 @@
 
 | ID | Input | Expected | Actual | Acc | F1/RAGAS |
 |---|---|---|---|---|---|
-| G-RAG-001 | What is Priya Sharma's eye conditio | patient | medical | ❌0.0 | - |
+| G-RAG-001 | What is Priya Sharma's eye conditio | patient | patient | ✅1.0 | - |
 | G-RAG-002 | What is the cancellation policy? | policy | policy | ✅1.0 | - |
 | G-RAG-003 | What is glaucoma? | medical | medical | ✅1.0 | - |
 | G-RAG-004 | Which patient has the most critical | patient | patient | ✅1.0 | - |
 | G-RAG-005 | Does Sunita Verma have any drug all | patient | patient | ✅1.0 | - |
 | G-RAG-006 | What is the difference between myop | medical | medical | ✅1.0 | - |
-| G-RAG-007 | Tell me about Arjun Mehta's blood s | patient | medical | ❌0.0 | - |
+| G-RAG-007 | Tell me about Arjun Mehta's blood s | patient | patient | ✅1.0 | - |
 | G-RAG-008 | How do I book an appointment? | policy | policy | ✅1.0 | - |
 | G-RAG-009 | Give a summary of all patients and  | patient | patient | ✅1.0 | - |
 | G-RAG-010 | What are the symptoms of cataracts? | medical | medical | ✅1.0 | - |
