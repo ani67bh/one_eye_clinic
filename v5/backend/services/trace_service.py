@@ -45,7 +45,8 @@ def _get_opik():
         return _opik_client
     try:
         import opik
-        _opik_client = opik.Opik()
+        project = os.getenv("OPIK_PROJECT_NAME", "one-eye-clinic-v5")
+        _opik_client = opik.Opik(project_name=project)
         return _opik_client
     except Exception:
         return None

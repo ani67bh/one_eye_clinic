@@ -78,6 +78,19 @@ def _gemini_generate(prompt: str, retries: int = 3) -> str:
     raise RuntimeError("Gemini is temporarily unavailable. Please try again in a moment.")
 
 
+def _traced_gemini_generate(prompt: str, session_id: str, intent: str = "") -> str:
+    """Calls _gemini_generate and logs the trace + cost to Opik and cost_service."""
+    from services.trace_service import trace_booking_agent
+    from services import cost_service
+    t0       = time.time()
+    response = _gemini_generate(prompt)
+    latency  = int((time.time() - t0) * 1000)
+    trace    = trace_booking_agent(prompt, response, latency, session_id, intent)
+    cost_service.record("booking_agent", session_id, intent or "classify",
+                        prompt, response)
+    return response
+
+
 # ── Node: classify_intent ─────────────────────────────────────────────────────
 
 CLASSIFY_PROMPT = """\
@@ -129,8 +142,8 @@ def classify_intent_node(state: BookingState) -> dict:
         history=history_text or "(none)",
         message=state["user_message"],
     )
-    text = _gemini_generate(prompt)
-    match = re.search(r"\{.*\}", text, re.DOTALL)
+    text   = _traced_gemini_generate(prompt, state.get("session_id", ""), "classify")
+    match  = re.search(r"\{.*\}", text, re.DOTALL)
     parsed = {}
     if match:
         try:
@@ -138,8 +151,9 @@ def classify_intent_node(state: BookingState) -> dict:
         except json.JSONDecodeError:
             pass
 
+    intent = parsed.get("intent", "chat")
     return {
-        "intent":   parsed.get("intent", "chat"),
+        "intent":   intent,
         "entities": parsed.get("entities", {}),
         "reply":    parsed.get("reply", ""),
     }
