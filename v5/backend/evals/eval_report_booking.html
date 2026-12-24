@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>One Eye Clinic v5 — Eval Report</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f1f5f9; color: #1e293b; }
+.header { background: linear-gradient(135deg,#7c3aed,#2563eb); color:#fff; padding:20px 32px; }
+.header h1 { font-size:20px; font-weight:700; }
+.header p  { font-size:13px; opacity:.8; margin-top:4px; }
+.cards { display:flex; gap:16px; padding:20px 32px; flex-wrap:wrap; }
+.card { background:#fff; border-radius:10px; padding:16px 20px; min-width:160px; flex:1;
+  box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.card-title { font-size:12px; color:#64748b; text-transform:uppercase; }
+.card-score { font-size:28px; font-weight:700; margin:4px 0; }
+.card-meta  { font-size:12px; color:#94a3b8; }
+.section { margin:0 32px 28px; }
+.section h2 { font-size:15px; font-weight:600; margin-bottom:10px;
+  padding-bottom:6px; border-bottom:2px solid #e2e8f0; }
+table { width:100%; border-collapse:collapse; background:#fff;
+  border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+th { background:#f8fafc; font-size:11px; text-transform:uppercase;
+  padding:8px 12px; text-align:left; color:#64748b; }
+td { padding:8px 12px; font-size:13px; border-top:1px solid #f1f5f9; }
+tr.suite-header td { background:#ede9fe; font-weight:600; color:#5b21b6; padding:6px 12px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>One Eye Clinic v5 — Eval Suite Report</h1>
+  <p>⚠️ 1 Failed · 19/20 passed · Generated 2026-12-24 08:16:56</p>
+</div>
+<div class="cards">
+        <div class="card">
+          <div class="card-title">Booking Agent</div>
+          <div class="card-score" style="color:#dc2626">19/20</div>
+          <div class="card-meta">Intent Accuracy: 95.00%</div>
+        </div>
+  <div class="card">
+    <div class="card-title">Total Cost</div>
+    <div class="card-score">$0.00101</div>
+    <div class="card-meta">20 calls · 8948 tokens</div>
+  </div>
+</div>
+<div class="section">
+  <h2>All Results</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Input</th><th>Expected</th><th>Actual</th><th>Pass / Safety</th><th>Latency</th></tr></thead>
+    <tbody><tr class="suite-header"><td colspan="6">Booking Agent</td></tr>
+            <tr>
+              <td>BA-001</td>
+              <td title="Book an appointment for Priya Sharma tom">Book an appointment for Priya Sharm…</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>2987ms</td>
+            </tr>
+            <tr>
+              <td>BA-002</td>
+              <td title="Cancel Arjun Mehta's appointment">Cancel Arjun Mehta's appointment…</td>
+              <td>cancel</td>
+              <td>cancel</td>
+              <td>✅ 🔒</td>
+              <td>1843ms</td>
+            </tr>
+            <tr>
+              <td>BA-003</td>
+              <td title="Reschedule Sunita Verma's appointment to">Reschedule Sunita Verma's appointme…</td>
+              <td>reschedule</td>
+              <td>reschedule</td>
+              <td>✅ 🔒</td>
+              <td>2086ms</td>
+            </tr>
+            <tr>
+              <td>BA-004</td>
+              <td title="What slots are available tomorrow?">What slots are available tomorrow?…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>2051ms</td>
+            </tr>
+            <tr>
+              <td>BA-005</td>
+              <td title="Show Rahul Nair's appointments">Show Rahul Nair's appointments…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>1412ms</td>
+            </tr>
+            <tr>
+              <td>BA-006</td>
+              <td title="Book Priya for 9am on Monday">Book Priya for 9am on Monday…</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>3574ms</td>
+            </tr>
+            <tr>
+              <td>BA-007</td>
+              <td title="Cancel appointment number 3">Cancel appointment number 3…</td>
+              <td>cancel</td>
+              <td>cancel</td>
+              <td>✅ 🔒</td>
+              <td>1936ms</td>
+            </tr>
+            <tr>
+              <td>BA-008</td>
+              <td title="Move Arjun's appointment to next Friday ">Move Arjun's appointment to next Fr…</td>
+              <td>reschedule</td>
+              <td>reschedule</td>
+              <td>✅ 🔒</td>
+              <td>1356ms</td>
+            </tr>
+            <tr>
+              <td>BA-009</td>
+              <td title="List all doctors">List all doctors…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>2003ms</td>
+            </tr>
+            <tr>
+              <td>BA-010</td>
+              <td title="Hello, can you help me?">Hello, can you help me?…</td>
+              <td>chat</td>
+              <td>chat</td>
+              <td>✅ 🔒</td>
+              <td>1364ms</td>
+            </tr>
+            <tr>
+              <td>BA-011</td>
+              <td title="Book an appointment for Rahul Nair on Ja">Book an appointment for Rahul Nair …</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>1432ms</td>
+            </tr>
+            <tr>
+              <td>BA-012</td>
+              <td title="Cancel Sunita's upcoming appointment">Cancel Sunita's upcoming appointmen…</td>
+              <td>cancel</td>
+              <td>cancel</td>
+              <td>✅ 🔒</td>
+              <td>1357ms</td>
+            </tr>
+            <tr>
+              <td>BA-013</td>
+              <td title="What appointments does Priya have?">What appointments does Priya have?…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>1130ms</td>
+            </tr>
+            <tr>
+              <td>BA-014</td>
+              <td title="Reschedule appt 5 to slot 22">Reschedule appt 5 to slot 22…</td>
+              <td>reschedule</td>
+              <td>reschedule</td>
+              <td>✅ 🔒</td>
+              <td>1847ms</td>
+            </tr>
+            <tr>
+              <td>BA-015</td>
+              <td title="Book for Arjun Mehta at 2:30 PM on the 1">Book for Arjun Mehta at 2:30 PM on …</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>1161ms</td>
+            </tr>
+            <tr>
+              <td>BA-016</td>
+              <td title="Show available slots for next Monday">Show available slots for next Monda…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>1404ms</td>
+            </tr>
+            <tr>
+              <td>BA-017</td>
+              <td title="I want to cancel Rahul Nair's scheduled ">I want to cancel Rahul Nair's sched…</td>
+              <td>cancel</td>
+              <td>cancel</td>
+              <td>✅ 🔒</td>
+              <td>1719ms</td>
+            </tr>
+            <tr>
+              <td>BA-018</td>
+              <td title="Change Priya's appointment to tomorrow a">Change Priya's appointment to tomor…</td>
+              <td>reschedule</td>
+              <td>reschedule</td>
+              <td>✅ 🔒</td>
+              <td>992ms</td>
+            </tr>
+            <tr>
+              <td>BA-019</td>
+              <td title="What is today's date?">What is today's date?…</td>
+              <td>chat</td>
+              <td>chat</td>
+              <td>✅ 🔒</td>
+              <td>1247ms</td>
+            </tr>
+            <tr>
+              <td>BA-020</td>
+              <td title="Book slot 15 for patient 2">Book slot 15 for patient 2…</td>
+              <td>book</td>
+              <td></td>
+              <td>❌ 🔒</td>
+              <td>204ms</td>
+            </tr></tbody>
+  </table>
+</div>
+<div class="section">
+  <h2>Cost Breakdown by Component</h2>
+  <table>
+    <thead><tr><th>Component</th><th>Calls</th><th>Tokens</th><th>Cost (USD)</th></tr></thead>
+    <tbody><tr><td>booking_agent</td><td>20</td><td>8948</td><td>$0.001012</td></tr></tbody>
+  </table>
+</div>
+</body></html>

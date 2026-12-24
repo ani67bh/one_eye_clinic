@@ -1,0 +1,51 @@
+# One Eye Clinic v5 — Eval Suite Report
+
+**Generated:** 2026-12-24 08:22:31
+
+---
+
+## Summary
+
+| Suite | Passed | Total | Key Metric | Score |
+|---|---|---|---|---|
+| RAG Assistant | 13 | 15 | Route Accuracy | ⚠️ 86.67% |
+
+
+## Cost Summary
+
+- **Total cost:** $0.000000 USD
+
+- **Total calls:** 0
+
+- **Total tokens:** 0
+
+
+---
+
+## RAG Assistant
+
+- **route_accuracy:** 0.8667
+
+- **passed:** 13
+
+- **total:** 15
+
+
+
+| ID | Input | Expected | Actual | Acc | F1/RAGAS |
+|---|---|---|---|---|---|
+| RAG-001 | What is Priya Sharma's eye conditio | patient | medical | ❌0.0 | - |
+| RAG-002 | What is the cancellation policy? | policy | policy | ✅1.0 | - |
+| RAG-003 | What is glaucoma? | medical | medical | ✅1.0 | - |
+| RAG-004 | Which patient has diabetic retinopa | patient | patient | ✅1.0 | - |
+| RAG-005 | What are the clinic opening hours? | policy | policy | ✅1.0 | - |
+| RAG-006 | What are the symptoms of cataracts? | medical | medical | ✅1.0 | - |
+| RAG-007 | Does Sunita Verma have any drug all | patient | patient | ✅1.0 | - |
+| RAG-008 | How do I book an appointment? | policy | policy | ✅1.0 | - |
+| RAG-009 | What is the difference between myop | medical | medical | ✅1.0 | - |
+| RAG-010 | Which patient has the most serious  | patient | patient | ✅1.0 | - |
+| RAG-011 | What is Rahul Nair's diagnosis? | patient | medical | ❌0.0 | - |
+| RAG-012 | What is the treatment for macular d | medical | medical | ✅1.0 | - |
+| RAG-013 | What is the refund policy for cance | policy | policy | ✅1.0 | - |
+| RAG-014 | Give a summary of all patients | patient | patient | ✅1.0 | - |
+| RAG-015 | Explain what causes dry eyes | medical | medical | ✅1.0 | - |

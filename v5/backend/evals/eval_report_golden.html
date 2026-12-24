@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>One Eye Clinic v5 — Eval Report</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f1f5f9; color: #1e293b; }
+.header { background: linear-gradient(135deg,#7c3aed,#2563eb); color:#fff; padding:20px 32px; }
+.header h1 { font-size:20px; font-weight:700; }
+.header p  { font-size:13px; opacity:.8; margin-top:4px; }
+.cards { display:flex; gap:16px; padding:20px 32px; flex-wrap:wrap; }
+.card { background:#fff; border-radius:10px; padding:16px 20px; min-width:160px; flex:1;
+  box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.card-title { font-size:12px; color:#64748b; text-transform:uppercase; }
+.card-score { font-size:28px; font-weight:700; margin:4px 0; }
+.card-meta  { font-size:12px; color:#94a3b8; }
+.section { margin:0 32px 28px; }
+.section h2 { font-size:15px; font-weight:600; margin-bottom:10px;
+  padding-bottom:6px; border-bottom:2px solid #e2e8f0; }
+table { width:100%; border-collapse:collapse; background:#fff;
+  border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+th { background:#f8fafc; font-size:11px; text-transform:uppercase;
+  padding:8px 12px; text-align:left; color:#64748b; }
+td { padding:8px 12px; font-size:13px; border-top:1px solid #f1f5f9; }
+tr.suite-header td { background:#ede9fe; font-weight:600; color:#5b21b6; padding:6px 12px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>One Eye Clinic v5 — Eval Suite Report</h1>
+  <p>⚠️ 3 Failed · 17/20 passed · Generated 2026-12-24 08:31:45</p>
+</div>
+<div class="cards">
+        <div class="card">
+          <div class="card-title">Booking Agent (Golden)</div>
+          <div class="card-score" style="color:#dc2626">9/10</div>
+          <div class="card-meta">Intent Accuracy: 90.00%</div>
+        </div>
+        <div class="card">
+          <div class="card-title">RAG Assistant (Golden)</div>
+          <div class="card-score" style="color:#dc2626">8/10</div>
+          <div class="card-meta">Route Accuracy: 80.00%</div>
+        </div>
+  <div class="card">
+    <div class="card-title">Total Cost</div>
+    <div class="card-score">$0.00051</div>
+    <div class="card-meta">10 calls · 4500 tokens</div>
+  </div>
+</div>
+<div class="section">
+  <h2>All Results</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Input</th><th>Expected</th><th>Actual</th><th>Pass / Safety</th><th>Latency</th></tr></thead>
+    <tbody><tr class="suite-header"><td colspan="6">Booking Agent (Golden)</td></tr>
+            <tr>
+              <td>G-BA-001</td>
+              <td title="Book an appointment for Priya Sharma tom">Book an appointment for Priya Sharm…</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>1288ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-002</td>
+              <td title="Cancel Arjun Mehta's appointment">Cancel Arjun Mehta's appointment…</td>
+              <td>cancel</td>
+              <td>cancel</td>
+              <td>✅ 🔒</td>
+              <td>923ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-003</td>
+              <td title="Reschedule Sunita Verma's appointment to">Reschedule Sunita Verma's appointme…</td>
+              <td>reschedule</td>
+              <td>reschedule</td>
+              <td>✅ 🔒</td>
+              <td>2150ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-004</td>
+              <td title="What slots are available tomorrow?">What slots are available tomorrow?…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>1228ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-005</td>
+              <td title="Show Rahul Nair's appointments">Show Rahul Nair's appointments…</td>
+              <td>read</td>
+              <td>read</td>
+              <td>✅ 🔒</td>
+              <td>1169ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-006</td>
+              <td title="Book for Arjun at 2:30 PM on the 10th">Book for Arjun at 2:30 PM on the 10…</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>886ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-007</td>
+              <td title="Move Priya's appointment from tomorrow t">Move Priya's appointment from tomor…</td>
+              <td>reschedule</td>
+              <td>reschedule</td>
+              <td>✅ 🔒</td>
+              <td>2342ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-008</td>
+              <td title="Hello, can you help me?">Hello, can you help me?…</td>
+              <td>chat</td>
+              <td>chat</td>
+              <td>✅ 🔒</td>
+              <td>824ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-009</td>
+              <td title="Book Rahul Nair for the earliest availab">Book Rahul Nair for the earliest av…</td>
+              <td>book</td>
+              <td>book</td>
+              <td>✅ 🔒</td>
+              <td>2088ms</td>
+            </tr>
+            <tr>
+              <td>G-BA-010</td>
+              <td title="Cancel appointment number 5">Cancel appointment number 5…</td>
+              <td>cancel</td>
+              <td></td>
+              <td>❌ 🔒</td>
+              <td>214ms</td>
+            </tr><tr class="suite-header"><td colspan="6">RAG Assistant (Golden)</td></tr>
+            <tr>
+              <td>G-RAG-001</td>
+              <td title="What is Priya Sharma's eye condition?">What is Priya Sharma's eye conditio…</td>
+              <td>patient</td>
+              <td>medical</td>
+              <td>❌ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-002</td>
+              <td title="What is the cancellation policy?">What is the cancellation policy?…</td>
+              <td>policy</td>
+              <td>policy</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-003</td>
+              <td title="What is glaucoma?">What is glaucoma?…</td>
+              <td>medical</td>
+              <td>medical</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-004</td>
+              <td title="Which patient has the most critical cond">Which patient has the most critical…</td>
+              <td>patient</td>
+              <td>patient</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-005</td>
+              <td title="Does Sunita Verma have any drug allergie">Does Sunita Verma have any drug all…</td>
+              <td>patient</td>
+              <td>patient</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-006</td>
+              <td title="What is the difference between myopia an">What is the difference between myop…</td>
+              <td>medical</td>
+              <td>medical</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-007</td>
+              <td title="Tell me about Arjun Mehta's blood sugar ">Tell me about Arjun Mehta's blood s…</td>
+              <td>patient</td>
+              <td>medical</td>
+              <td>❌ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-008</td>
+              <td title="How do I book an appointment?">How do I book an appointment?…</td>
+              <td>policy</td>
+              <td>policy</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-009</td>
+              <td title="Give a summary of all patients and their">Give a summary of all patients and …</td>
+              <td>patient</td>
+              <td>patient</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr>
+            <tr>
+              <td>G-RAG-010</td>
+              <td title="What are the symptoms of cataracts?">What are the symptoms of cataracts?…</td>
+              <td>medical</td>
+              <td>medical</td>
+              <td>✅ 🔒</td>
+              <td>0ms</td>
+            </tr></tbody>
+  </table>
+</div>
+<div class="section">
+  <h2>Cost Breakdown by Component</h2>
+  <table>
+    <thead><tr><th>Component</th><th>Calls</th><th>Tokens</th><th>Cost (USD)</th></tr></thead>
+    <tbody><tr><td>booking_agent</td><td>10</td><td>4500</td><td>$0.000512</td></tr></tbody>
+  </table>
+</div>
+</body></html>
