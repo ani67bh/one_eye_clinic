@@ -185,7 +185,7 @@ def run_booking_eval(golden: bool = False) -> dict:
 # ── RAG Eval ──────────────────────────────────────────────────────────────────
 
 def run_rag_eval(golden: bool = False, with_ragas: bool = False) -> dict:
-    from services.rag_service import _classify
+    from services.rag_service import _classify, ask as rag_ask
 
     fname = "rag_golden.json" if golden else "rag_assistant_tests.json"
     path  = GOLDEN_DIR / fname if golden else TEST_DIR / fname
@@ -198,17 +198,19 @@ def run_rag_eval(golden: bool = False, with_ragas: bool = False) -> dict:
     print(f"  {label}  ({len(cases)} cases){' + RAGAS' if with_ragas else ''}")
     print(f"{'─'*62}")
 
-    for tc in cases:
+    for idx, tc in enumerate(cases):
+        if idx > 0:
+            time.sleep(3.0)
+
         exp = tc.get("expected", tc)
 
-        t0           = time.time()
-        actual_route = _classify(tc["question"])
-        latency_ms   = int((time.time() - t0) * 1000)
+        t0     = time.time()
+        result = rag_ask(tc["question"])   # real Gemini call — creates Opik trace
+        latency_ms = int((time.time() - t0) * 1000)
 
-        # For full RAG answer + RAGAS, would need ChromaDB + Gemini call
-        # Placeholder used here — replace with actual rag_service.ask() call
-        answer   = "(run with ChromaDB for full answer)"
-        contexts = []
+        actual_route = result.get("route", _classify(tc["question"]))
+        answer       = result.get("answer", "")
+        contexts     = [c.get("text", "") for c in result.get("citations", [])]
 
         exp_route   = exp.get("expected_route") or exp.get("route", "")
         exp_sources = exp.get("expected_sources") or exp.get("sources", [])
@@ -224,7 +226,7 @@ def run_rag_eval(golden: bool = False, with_ragas: bool = False) -> dict:
 
         # RAGAS (if requested and answer available)
         ragas_scores = None
-        if with_ragas and answer != "(run with ChromaDB for full answer)":
+        if with_ragas and answer:
             ragas_scores = evaluate_rag_response(
                 tc["question"], answer, contexts,
                 ground_truth=exp.get("ideal_answer"),
