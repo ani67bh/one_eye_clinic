@@ -274,13 +274,28 @@ def ask(question: str, k: int = 5) -> dict:
         model="gemini-3.5-flash-lite",
         google_api_key=os.getenv("GOOGLE_API_KEY"),
     )
-    prompt = ChatPromptTemplate.from_messages([("human", _PROMPTS[route])])
-    result = (prompt | llm).invoke({"context": context, "question": question})
+    prompt_template = ChatPromptTemplate.from_messages([("human", _PROMPTS[route])])
+    full_prompt = _PROMPTS[route].format(context=context, question=question)
+
+    import time as _time
+    t0     = _time.time()
+    result = (prompt_template | llm).invoke({"context": context, "question": question})
+    latency_ms = int((_time.time() - t0) * 1000)
+
     content = result.content
     if isinstance(content, list):
         content = "".join(c.get("text", "") if isinstance(c, dict) else str(c) for c in content)
 
     answer = content.strip()
+
+    # Trace to Opik + record cost
+    try:
+        from services.trace_service import trace_rag
+        from services import cost_service
+        trace_rag(full_prompt, answer, latency_ms, route, question)
+        cost_service.record("rag", "rag_session", route, full_prompt, answer)
+    except Exception:
+        pass
 
     # Safety net: append emergency note if:
     # 1. critical systemic keywords appear in the question itself, OR
