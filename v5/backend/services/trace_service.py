@@ -94,15 +94,19 @@ def trace_llm_call(
                 metadata.get("component", "llm"),
                 metadata.get("intent") or metadata.get("route"),
             ] if t]
+            # Create trace and span with all data upfront — no end()/update() calls
+            # (calling end() shortly after creation triggers Opik batching warnings)
+            # flush() finalises and sends all open objects.
             trace = client.trace(
                 name=name,
                 input={"prompt": prompt[:2000]},
                 output={"response": response[:2000]},
                 start_time=start_time,
+                end_time=end_time,
                 tags=tags,
                 metadata={k: v for k, v in (metadata or {}).items()},
             )
-            span = trace.span(
+            trace.span(
                 name=name,
                 type="llm",
                 model="gemini-3.5-flash-lite",
@@ -110,9 +114,6 @@ def trace_llm_call(
                 input={"prompt": prompt[:2000]},
                 output={"response": response[:2000]},
                 start_time=start_time,
-            )
-            # Use update() instead of end() to avoid "shortly after creation" data loss warning
-            span.update(
                 end_time=end_time,
                 usage={
                     "prompt_tokens":     input_tokens,
@@ -121,7 +122,6 @@ def trace_llm_call(
                 },
                 total_cost=round(cost_usd, 8),
             )
-            trace.update(end_time=end_time)
             client.flush()
         except Exception:
             pass  # tracing must never break the main flow
