@@ -11,6 +11,7 @@ Scores returned (0.0 – 1.0 each):
 import json
 import os
 import re
+import time
 
 from google import genai
 
@@ -57,11 +58,19 @@ def judge(question: str, answer: str, context: str = "") -> dict:
         context=context or "(no additional context)",
     )
     try:
+        t0 = time.time()
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=prompt,
         )
+        latency_ms = int((time.time() - t0) * 1000)
         text  = response.text.strip()
+        # Trace to Opik
+        try:
+            from services.trace_service import trace_llm_judge
+            trace_llm_judge(prompt, text, latency_ms, target_name="llm_judge")
+        except Exception:
+            pass
         match = re.search(r"\{.*\}", text, re.DOTALL)
         if match:
             parsed = json.loads(match.group())

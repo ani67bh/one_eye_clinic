@@ -71,7 +71,7 @@ def _opik_log(name: str, items: list[dict]) -> None:
 # ── Booking Agent Eval ────────────────────────────────────────────────────────
 
 def run_booking_eval(golden: bool = False) -> dict:
-    from services.booking_agent_service import _gemini_generate, CLASSIFY_PROMPT
+    from services.booking_agent_service import _gemini_generate, _traced_gemini_generate, CLASSIFY_PROMPT
     from datetime import date, timedelta
     import re as _re, json as _json
 
@@ -105,10 +105,11 @@ def run_booking_eval(golden: bool = False) -> dict:
             history="(none)", message=tc["message"],
         )
         t0 = time.time()
+        session_id = f"eval-booking-{tc.get('id','?')}"
         # Retry once on empty response (transient rate limit)
         for attempt in range(2):
             try:
-                raw    = _gemini_generate(prompt)
+                raw    = _traced_gemini_generate(prompt, session_id, intent="eval_classify")
                 match  = _re.search(r"\{.*\}", raw, _re.DOTALL)
                 parsed = _json.loads(match.group()) if match else {}
                 if parsed.get("intent"):
