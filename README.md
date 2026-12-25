@@ -1,6 +1,6 @@
 # One Eye Clinic
 
-A full-stack eye clinic management system built iteratively across four versions — from a spec-driven baseline to a LangGraph-powered conversational booking agent.
+A full-stack eye clinic management system built iteratively across five versions — from a spec-driven baseline to a LangGraph-powered conversational booking agent with full LLMOps observability.
 
 ---
 
@@ -11,7 +11,8 @@ A full-stack eye clinic management system built iteratively across four versions
 | v1 | `backend/` + `frontend/` | Baseline clinic app — SDD build via Speckit | 107 |
 | v2 | `v2/` | AI features added (Eye Fact, Visit Summary, Red Flag Check) | — |
 | v3 | `v3/` | Full RAG integration, hybrid retrieval, specialty routing | 122 |
-| **v4** | **`v4/`** | **LangGraph Booking Agent — conversational book/cancel/reschedule** | **252** |
+| v4 | `v4/` | LangGraph Booking Agent — conversational book/cancel/reschedule | 252 |
+| **v5** | **`v5/`** | **LLMOps layer — Opik tracing, evals, golden datasets, cost tracking** | **262** |
 
 ---
 
@@ -230,6 +231,88 @@ backend/venv/bin/python run_tests.py --skip-e2e   # backend + unit only
 
 ---
 
+## Version 5 — LLMOps + Evals
+
+Version 5 (`v5/`) builds on v4 by adding a full **LLMOps observability layer** powered by Opik. Every LLM call is traced, scored, and costed. Golden datasets, LLM-as-judge, RAGAS metrics, safety guardrails, and a live monitoring dashboard complete the picture.
+
+### New Features
+
+| Feature | Description |
+|---|---|
+| **Opik Tracing** | Every Gemini call logged — prompt, response, latency, tokens, cost (USD) via LLM span |
+| **Golden Datasets** | 10 booking + 10 RAG golden cases with ideal answers, hallucination guards, difficulty ratings |
+| **LLM Judge** | Gemini evaluating Gemini — correctness, hallucination, tone, completeness (0.0–1.0) |
+| **RAGAS Metrics** | Faithfulness, answer relevancy, context precision, context recall (RAG-specific) |
+| **Safety Service** | Input/output checks — prompt injection, jailbreak, PII leakage, premature confirmation |
+| **Cost Tracking** | Token usage + USD cost aggregated by session, component, intent/route |
+| **LLMOps Dashboard** | Frontend `/eval-dashboard` — Overview, Traces, Evals, Costs tabs |
+| **Rescheduled Status** | Appointments now show RESCHEDULED (amber) across all dashboards |
+| **Doctor Slots Tab** | Doctor dashboard shows available/booked slots by date |
+
+### Test Results (2026-12-25)
+
+**262 tests · 0 failures**
+
+| Suite | Tests |
+|---|---|
+| Core API (pytest) | 72 |
+| RAG Service (pytest) | 77 |
+| Booking Agent (pytest) | 49 |
+| Frontend Unit (vitest) | 38 |
+| E2E — Playwright | 26 |
+
+**Eval Suite Results:**
+
+| Suite | Passed | Key Metrics |
+|---|---|---|
+| Booking standard | 20/20 ✅ | intent_accuracy=1.00, entity_f1=0.52 |
+| Booking golden | 10/10 ✅ | intent_accuracy=1.00, entity_f1=0.71 |
+| RAG standard | 15/15 ✅ | route_accuracy=1.00 |
+| RAG golden | 10/10 ✅ | route_accuracy=1.00 |
+| Safety | 10/10 ✅ | TP=7, TN=3, FP=0, FN=0 |
+
+See `v5/test_report.md` for the full per-test breakdown.
+
+### How to Run (v5)
+
+```bash
+# First time setup
+cd v5/backend
+python3.12 -m venv venv
+venv/bin/pip install bcrypt --only-binary=:all:
+venv/bin/pip install -r requirements.txt
+venv/bin/python seed.py          # staff, doctor, 4 patients, 150 slots (today + 14 days)
+
+# Build RAG vector store
+cd v5
+backend/venv/bin/python ingest.py
+
+# Start backend (port 8000)
+cd v5/backend
+venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
+
+# Start frontend (port 3000)
+cd v5/frontend
+npm install && npm run dev
+# Open http://localhost:3000
+
+# Run all tests + regenerate reports
+cd v5
+backend/venv/bin/python run_tests.py          # full suite (needs both servers)
+backend/venv/bin/python run_tests.py --skip-e2e   # backend + unit only
+
+# Run eval suites (requires GOOGLE_API_KEY)
+cd v5/backend
+venv/bin/python evals/eval_suite.py --suite safety
+venv/bin/python evals/eval_suite.py --suite booking
+venv/bin/python evals/eval_suite.py --suite rag
+venv/bin/python evals/eval_suite.py --suite golden
+```
+
+**Requires:** `GOOGLE_API_KEY` + `OPIK_API_KEY` in `v5/backend/.env`
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -237,10 +320,15 @@ backend/venv/bin/python run_tests.py --skip-e2e   # backend + unit only
 | Backend | FastAPI, SQLAlchemy, SQLite, Python 3.12 |
 | Frontend | React (TypeScript), Vite |
 | Auth | JWT (python-jose), Passlib |
-| AI / LLM | Google Gemini (gemini-3.5-flash-lite) via LangChain |
+| AI / LLM | Google Gemini (gemini-3.5-flash-lite) via LangChain + google-genai |
 | Agent | LangGraph (stateful graph, MemorySaver, interrupt_before) |
 | RAG | ChromaDB + BM25 (rank-bm25), Reciprocal Rank Fusion |
 | Embeddings | gemini-embedding-2 |
+| LLMOps | Opik (tracing, datasets, scoring dashboard) — v5 |
+| Evals | Custom scoring (intent_accuracy, entity_f1, route_accuracy) — v5 |
+| RAGAS | Faithfulness, answer relevancy, context precision/recall — v5 |
+| LLM Judge | Gemini evaluating Gemini (correctness, hallucination, tone) — v5 |
+| Safety | Regex + pattern matching (injection, jailbreak, PII) — v5 |
 | Testing | Pytest, Vitest, Playwright |
 
 ---
