@@ -18,7 +18,9 @@ WHAT'S NEW IN V5 — LLMOps + Evals
 1. Tracing — Observability via Opik
    - Every Gemini call logged via Opik (booking agent + RAG + LLM judge + evals)
    - Each trace captures: prompt, response, latency, token count, cost (USD)
-   - Traces stored in-memory and served via /evals/traces API
+   - Traces stored in-memory and served via /evals/traces API 
+   - Known limitation: the local trace buffer behind /evals/traces is in-memory and resets when the backend restarts. Opik is the persistent store for traces.
+
    - View live in Opik Cloud dashboard or local Opik Docker
    - Project: one-eye-clinic-v5
 
@@ -581,6 +583,59 @@ BUG FIXES & IMPROVEMENTS (post-v5 release)
 7. ingest.py: .env path fix
    - load_dotenv() was looking for .env in v5/ instead of v5/backend/
    - Fixed to load_dotenv(os.path.join(BASE, "backend", ".env"))
+
+================================================================================
+KNOWN LIMITATIONS
+================================================================================
+
+LLM / AI
+--------
+  - Token counts are estimated (chars ÷ 4), not actual counts from the Gemini API.
+    Cost figures are therefore approximate.
+  - Gemini free-tier rate limits require a 3s delay between eval calls and a 15s
+    retry on failure. Running all suites back-to-back may still hit limits —
+    wait ~60s between suites.
+  - Relative date expressions like "day after 27 Dec" are resolved by the LLM
+    classifier; complex or ambiguous expressions may still be misinterpreted.
+  - The LLM judge (Gemini evaluating Gemini) can be inconsistent across runs —
+    scores may vary by ±0.1 for borderline responses.
+
+Booking Agent
+-------------
+  - Session history and pending actions are stored in-memory — lost on server
+    restart. Users must start a new session after restarting the backend.
+  - The agent assumes a single doctor clinic for slot resolution. Multi-doctor
+    support requires explicit doctor_id in every booking request.
+  - Cancel and reschedule look up the patient's most recent active appointment.
+    If a patient has multiple active appointments, only the first is returned.
+
+RAG Assistant
+-------------
+  - ChromaDB must be rebuilt by running ingest.py whenever patient records
+    change in clinic.db. It does not auto-sync.
+  - RAG answers are only as good as the seeded patient data and documents.
+    The vector store contains 4 patients and 2 policy/medical documents.
+
+Database / Backend
+------------------
+  - SQLite is used for simplicity — not suitable for concurrent production use.
+  - Time slots are seeded from today for 15 days. If the DB is not reseeded
+    after 15 days, no available slots will exist.
+  - The rescheduled status is new in v5. Any clinic.db from v4 or earlier must
+    be deleted and reseeded before running v5.
+
+Opik Tracing
+------------
+  - Traces are sent asynchronously with batching. In rare cases a trace may be
+    lost if the server process exits before flush() completes.
+  - The Opik client is a lazy singleton — it initialises on the first LLM call.
+    If OPIK_API_KEY is missing, tracing silently becomes a no-op.
+
+RAGAS
+-----
+  - RAGAS metrics require a separate venv install (requirements-evals.txt) and
+    make additional Gemini calls per test case — significantly slower.
+  - Run with --ragas flag only when evaluating RAG pipeline changes.
 
 ================================================================================
 PORTS
