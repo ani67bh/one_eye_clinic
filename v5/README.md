@@ -609,6 +609,40 @@ Booking Agent
   - Cancel and reschedule look up the patient's most recent active appointment.
     If a patient has multiple active appointments, only the first is returned.
 
+  Entity Extraction — weakest part of the booking agent (entity_f1 = 0.52)
+  -------------------------------------------------------------------------
+  Entity extraction is the most error-prone component. The LLM classifier
+  (Gemini) must extract structured fields (patient_name, slot_date, slot_time,
+  appointment_id) from free-text in a single prompt. Known failure modes:
+
+  - Dates: Relative expressions like "next Monday", "in 3 days", "day after
+    27 Dec" are resolved correctly most of the time, but multi-step arithmetic
+    (e.g. "the Friday after next") can produce wrong dates.
+
+  - Times: Formats like "3 pm", "11:30", "half past 2" are usually converted
+    to 24h correctly, but uncommon phrasings (e.g. "quarter to 3") may fail.
+    The DB stores times as exact strings (e.g. "15:00") — a 1-minute mismatch
+    means the slot lookup returns nothing.
+
+  - Patient names: Partial names, nicknames, or misspellings are matched via
+    SQL ILIKE fuzzy search at the DB level, but the classifier must still
+    extract the name accurately from the message first.
+
+  - Appointment IDs: Numeric IDs mentioned inline ("cancel appointment 5")
+    are sometimes missed or misclassified as slot IDs.
+
+  - Ambiguity: When a user says "book for tomorrow at 11" without a patient
+    name, the classifier sets patient_name=null and the booking fails. The
+    agent asks for clarification only on reschedule — not book/cancel.
+
+  - Multi-entity messages: "Book Priya for tomorrow and cancel Arjun's
+    appointment" — the classifier only handles one intent per message.
+
+  Eval scores (latest run):
+    entity_f1 (standard)  = 0.52  — harmonic mean of entity precision/recall
+    entity_f1 (golden)    = 0.71  — golden cases use cleaner, unambiguous phrasing
+    intent_accuracy       = 1.00  — intent classification is reliable
+
 RAG Assistant
 -------------
   - ChromaDB must be rebuilt by running ingest.py whenever patient records
