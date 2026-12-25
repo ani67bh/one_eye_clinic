@@ -190,16 +190,49 @@ START FRONTEND (port 3000)
   Open: http://localhost:3000
 
 ================================================================================
+TEST RESULTS SUMMARY (latest run)
+================================================================================
+
+  ✅ All Passed — 262/262  |  2026-12-25
+
+  Suite                                        Result
+  ─────────────────────────────────────────────────────────────
+  ✅  Core API  (auth, appts, DB, patients, slots)   72/72
+  ✅  RAG Service                                    77/77
+  ✅  Booking Agent                                  49/49
+  ✅  Frontend Unit  (vitest)                        38/38
+  ✅  E2E — Playwright                               26/26
+  ─────────────────────────────────────────────────────────────
+  ✅  Total                                         262/262
+
+  Reports: v5/test_report.html · v5/test_report.md
+
+================================================================================
 HOW TO RUN ALL TESTS
 ================================================================================
+
+UNIFIED TEST RUNNER (recommended)
+----------------------------------
+
+  cd v5
+
+  # All suites + HTML report (requires backend + frontend running)
+  backend/venv/bin/python run_tests.py
+
+  # Skip E2E (no servers needed)
+  backend/venv/bin/python run_tests.py --skip-e2e
+
+  # Reports generated at:
+  #   v5/test_report.html   — full HTML report with all suites
+  #   v5/test_report.md     — Markdown version
 
 BACKEND — PYTEST (unit + integration tests)
 -------------------------------------------
 
   cd v5/backend
 
-  # Install pytest if needed
-  venv/bin/pip install pytest pytest-html
+  # Install deps if needed
+  venv/bin/pip install pytest pytest-json-report
 
   # Run all backend tests
   venv/bin/python -m pytest tests/ -v
@@ -212,11 +245,25 @@ FRONTEND — VITEST (unit tests)
 
   cd v5/frontend
 
-  # Run all unit tests
+  # Run all unit tests (e2e excluded automatically)
   npm test
 
   # Run with HTML report
   npm run test -- --reporter=verbose
+
+E2E — PLAYWRIGHT
+----------------
+
+  cd v5/frontend
+
+  # Install browsers (first time only)
+  npx playwright install chromium
+
+  # Run E2E tests (backend + frontend must be running)
+  npx playwright test
+
+  # View HTML report
+  npx playwright show-report e2e/playwright-report
 
 EVAL SUITE — LLM EVALUATION TESTS
 -----------------------------------
