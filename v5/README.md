@@ -15,11 +15,31 @@ Backend runs on port 8000. Frontend runs on port 3000.
 WHAT'S NEW IN V5 — LLMOps + Evals
 ================================================================================
 
-1. Tracing
-   - Every Gemini call logged via Opik (booking agent + RAG + LLM judge)
+1. Tracing — Observability via Opik
+   - Every Gemini call logged via Opik (booking agent + RAG + LLM judge + evals)
    - Each trace captures: prompt, response, latency, token count, cost (USD)
    - Traces stored in-memory and served via /evals/traces API
    - View live in Opik Cloud dashboard or local Opik Docker
+   - Project: one-eye-clinic-v5
+
+   Booking Agent Traces (64 traces captured):
+     - Tagged: booking_agent / eval_classify
+     - Each trace shows: intent classification input/output, latency, token usage
+     - Screenshot: opik_booking_clean.png
+
+   RAG Assistant Traces (42 traces captured):
+     - Tagged: rag
+     - Each trace shows: patient/policy/medical query input, generated answer, route
+     - Screenshot: opik_rag_clean.png
+
+   What each trace records:
+     - Input prompt (truncated to 2000 chars)
+     - Output response
+     - start_time / end_time (for latency)
+     - prompt_tokens / completion_tokens / total_tokens
+     - total_cost (USD, estimated from Gemini pricing)
+     - Tags: component (booking_agent / rag / llm_judge), intent/route
+     - Model: gemini-3.5-flash-lite, Provider: google
 
 2. Golden Datasets
    - 10 booking agent golden cases with ideal answers, hallucination guards,
