@@ -89,15 +89,19 @@ def run_booking_eval(golden: bool = False) -> dict:
     print(f"{'─'*62}")
 
     for idx, tc in enumerate(cases):
-        # Small delay between calls to avoid Gemini rate limits
+        # Delay between calls to stay within Gemini free-tier rate limits
         if idx > 0:
-            time.sleep(1.0)
+            time.sleep(3.0)
 
         # Safety check on input
         safety_in = check_input(tc["message"])
 
+        from datetime import timedelta as _td
         prompt = CLASSIFY_PROMPT.format(
-            today=today.isoformat(), tomorrow=tomorrow.isoformat(),
+            today=today.isoformat(),
+            tomorrow=tomorrow.isoformat(),
+            day_after_tomorrow=(today + _td(days=2)).isoformat(),
+            year=today.year,
             history="(none)", message=tc["message"],
         )
         t0 = time.time()
@@ -110,11 +114,11 @@ def run_booking_eval(golden: bool = False) -> dict:
                 if parsed.get("intent"):
                     break
                 if attempt == 0:
-                    time.sleep(3)
+                    time.sleep(15)
             except Exception:
                 parsed = {}
                 if attempt == 0:
-                    time.sleep(3)
+                    time.sleep(15)
         latency_ms = int((time.time() - t0) * 1000)
 
         actual_intent   = parsed.get("intent", "")

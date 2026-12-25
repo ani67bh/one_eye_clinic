@@ -100,6 +100,11 @@ Today's date is {today}. Use this to resolve relative dates:
 - "tomorrow" = {tomorrow}
 - "today" = {today}
 - "Monday", "next Tuesday" etc. = calculate from today
+- "day after tomorrow" = {day_after_tomorrow}
+- "day after [date]" e.g. "day after 27 dec" = add 1 day to that date = {year}-12-28 for "day after 27 dec"
+- "day before [date]" = subtract 1 day from that date
+- "in 2 days", "in 3 days" etc. = add N days to today
+IMPORTANT: Always compute the final absolute YYYY-MM-DD date — never return relative expressions.
 
 Respond with ONLY valid JSON (no markdown, no extra text):
 {{
@@ -107,8 +112,8 @@ Respond with ONLY valid JSON (no markdown, no extra text):
   "entities": {{
     "patient_name":    "full name string or null",
     "doctor_id":       number or null,
-    "slot_date":       "YYYY-MM-DD — for 'book': the desired appointment date; for 'reschedule': the NEW target date to move TO (NOT the existing appointment's date). Resolve 'tomorrow', 'Monday' etc. null if not mentioned.",
-    "slot_time":       "HH:MM in 24h format — for 'reschedule': the NEW time to move TO. null if not mentioned. Convert '11 AM'→'11:00', '2:30 PM'→'14:30'",
+    "slot_date":       "YYYY-MM-DD — for 'book': the desired appointment date; for 'reschedule': the NEW target date to move TO (NOT the existing appointment's date). Resolve all relative dates to absolute dates. null if not mentioned.",
+    "slot_time":       "HH:MM in 24h format — for 'reschedule': the NEW time to move TO. null if not mentioned. Convert '11 AM'→'11:00', '2:30 PM'→'14:30', '3 pm'→'15:00', '3pm'→'15:00'",
     "appointment_id":  number or null,
     "timeslot_id":     number or null,
     "new_timeslot_id": number or null
@@ -134,11 +139,14 @@ def classify_intent_node(state: BookingState) -> dict:
         for m in state["history"][-6:]
     )
     from datetime import timedelta
-    today    = DateType.today()
-    tomorrow = today + timedelta(days=1)
+    today             = DateType.today()
+    tomorrow          = today + timedelta(days=1)
+    day_after_tomorrow = today + timedelta(days=2)
     prompt = CLASSIFY_PROMPT.format(
         today=today.isoformat(),
         tomorrow=tomorrow.isoformat(),
+        day_after_tomorrow=day_after_tomorrow.isoformat(),
+        year=today.year,
         history=history_text or "(none)",
         message=state["user_message"],
     )
@@ -189,36 +197,15 @@ def _resolve_date(slot_date: str | None, state: BookingState) -> str | None:
 def execute_read_node(state: BookingState) -> dict:
     entities  = state.get("entities", {})
     doctor_id = entities.get("doctor_id")
-    slot_date = _resolve_date(entities.get("slot_date"), state)
     pat_name  = entities.get("patient_name")
     appt_id   = entities.get("appointment_id")
+    # Only resolve date from history when no patient name is present — otherwise
+    # stale date words in history ("tomorrow", "today") corrupt patient lookups.
+    slot_date = _resolve_date(entities.get("slot_date"), state) if not pat_name else entities.get("slot_date")
     db = _db()
     try:
-        # 1. If we have a date → show slots (resolve doctor by name if needed)
-        if slot_date:
-            # Try to resolve doctor by ID, or find the only doctor
-            if not doctor_id:
-                doctors = db.query(Doctor).all()
-                if len(doctors) == 1:
-                    doctor_id = doctors[0].id
-            if doctor_id:
-                slots = db.query(TimeSlot).filter_by(
-                    doctor_id=doctor_id, slot_date=slot_date, is_available=True
-                ).order_by(TimeSlot.start_time).all()
-                doctor = db.get(Doctor, doctor_id)
-                if not slots:
-                    result = f"No available slots on {slot_date} for Dr. {doctor.full_name if doctor else doctor_id}."
-                else:
-                    lines  = [f"- {s.start_time} (slot_id={s.id})" for s in slots]
-                    result = f"Available slots on {slot_date} with {doctor.full_name if doctor else f'doctor {doctor_id}'}:\n" + "\n".join(lines)
-            else:
-                # Show all doctors so user can pick
-                doctors = db.query(Doctor).all()
-                doc_list = "\n".join([f"- Dr. {d.full_name} (id={d.id})" for d in doctors])
-                result = f"Which doctor? Available doctors:\n{doc_list}"
-
-        # 2. If we have a patient name → show their appointments
-        elif pat_name:
+        # 1. If we have a patient name → show their appointments
+        if pat_name:
             patient = db.query(Patient).filter(Patient.full_name.ilike(f"%{pat_name}%")).first()
             if not patient:
                 result = f"No patient found matching '{pat_name}'."
@@ -237,6 +224,27 @@ def execute_read_node(state: BookingState) -> dict:
                             f"{doctor.full_name if doctor else 'N/A'} [{a.status.upper()}]"
                         )
                     result = f"Appointments for {patient.full_name}:\n" + "\n".join(lines)
+
+        # 2. If we have a date → show available slots
+        elif slot_date:
+            if not doctor_id:
+                doctors = db.query(Doctor).all()
+                if len(doctors) == 1:
+                    doctor_id = doctors[0].id
+            if doctor_id:
+                slots = db.query(TimeSlot).filter_by(
+                    doctor_id=doctor_id, slot_date=slot_date, is_available=True
+                ).order_by(TimeSlot.start_time).all()
+                doctor = db.get(Doctor, doctor_id)
+                if not slots:
+                    result = f"No available slots on {slot_date} for Dr. {doctor.full_name if doctor else doctor_id}."
+                else:
+                    lines  = [f"- {s.start_time} (slot_id={s.id})" for s in slots]
+                    result = f"Available slots on {slot_date} with {doctor.full_name if doctor else f'doctor {doctor_id}'}:\n" + "\n".join(lines)
+            else:
+                doctors = db.query(Doctor).all()
+                doc_list = "\n".join([f"- Dr. {d.full_name} (id={d.id})" for d in doctors])
+                result = f"Which doctor? Available doctors:\n{doc_list}"
 
         # 3. If only doctor_id → list their upcoming slots
         elif doctor_id:
@@ -347,17 +355,18 @@ def prepare_write_node(state: BookingState) -> dict:
             if not appt_id and pat_name:
                 patient_obj = db.query(Patient).filter(Patient.full_name.ilike(f"%{pat_name}%")).first()
                 if patient_obj:
-                    existing_appt = db.query(Appointment).filter_by(
-                        patient_id=patient_obj.id, status="scheduled"
+                    existing_appt = db.query(Appointment).filter(
+                        Appointment.patient_id == patient_obj.id,
+                        Appointment.status.in_(["scheduled", "rescheduled"]),
                     ).first()
                     if existing_appt:
                         appt_id = existing_appt.id
 
             appt = db.get(Appointment, appt_id) if appt_id else None
-            if not appt or appt.status != "scheduled":
+            if not appt or appt.status not in ("scheduled", "rescheduled"):
                 if pat_name and not appt:
                     reply = (
-                        f"I couldn't find a scheduled appointment for '{pat_name}'. "
+                        f"I couldn't find an active appointment for '{pat_name}'. "
                         f"Try 'show appointments for {pat_name}' to check what's booked."
                     )
                 else:
@@ -392,8 +401,9 @@ def prepare_write_node(state: BookingState) -> dict:
                 if not appt_id and pat_name:
                     patient_obj = db.query(Patient).filter(Patient.full_name.ilike(f"%{pat_name}%")).first()
                     if patient_obj:
-                        existing_appt = db.query(Appointment).filter_by(
-                            patient_id=patient_obj.id, status="scheduled"
+                        existing_appt = db.query(Appointment).filter(
+                            Appointment.patient_id == patient_obj.id,
+                            Appointment.status.in_(["scheduled", "rescheduled"]),
                         ).first()
                         if existing_appt:
                             old_slot = db.get(TimeSlot, existing_appt.timeslot_id)
@@ -449,8 +459,9 @@ def prepare_write_node(state: BookingState) -> dict:
             if not appt_id and pat_name:
                 patient_obj = db.query(Patient).filter(Patient.full_name.ilike(f"%{pat_name}%")).first()
                 if patient_obj:
-                    existing_appt = db.query(Appointment).filter_by(
-                        patient_id=patient_obj.id, status="scheduled"
+                    existing_appt = db.query(Appointment).filter(
+                        Appointment.patient_id == patient_obj.id,
+                        Appointment.status.in_(["scheduled", "rescheduled"]),
                     ).first()
                     if existing_appt:
                         appt_id = existing_appt.id
@@ -458,7 +469,7 @@ def prepare_write_node(state: BookingState) -> dict:
             appt     = db.get(Appointment, appt_id) if appt_id else None
             new_slot = db.get(TimeSlot, new_slot_id) if new_slot_id else None
 
-            if not appt or appt.status != "scheduled" or not new_slot or not new_slot.is_available:
+            if not appt or appt.status not in ("scheduled", "rescheduled") or not new_slot or not new_slot.is_available:
                 if not appt:
                     name_hint = f" for '{pat_name}'" if pat_name else ""
                     reply = (
@@ -551,7 +562,7 @@ def execute_write_node(state: BookingState) -> dict:
 
         elif action == "cancel":
             appt = db.get(Appointment, details["appointment_id"])
-            if not appt or appt.status != "scheduled":
+            if not appt or appt.status not in ("scheduled", "rescheduled"):
                 reply = "❌ Appointment not found or already cancelled."
             else:
                 slot = db.get(TimeSlot, appt.timeslot_id)
@@ -573,6 +584,7 @@ def execute_write_node(state: BookingState) -> dict:
                 new_slot.is_available = False
                 appt.timeslot_id = new_slot.id
                 appt.doctor_id   = new_slot.doctor_id
+                appt.status      = "rescheduled"
                 db.commit()
                 doctor = db.get(Doctor, new_slot.doctor_id)
                 reply  = (
@@ -625,7 +637,7 @@ def _execute_cancel(details: dict) -> str:
     db = _db()
     try:
         appt = db.get(Appointment, details["appointment_id"])
-        if not appt or appt.status != "scheduled":
+        if not appt or appt.status not in ("scheduled", "rescheduled"):
             return "❌ Appointment not found or already cancelled."
         slot = db.get(TimeSlot, appt.timeslot_id)
         appt.status = "cancelled"
@@ -650,6 +662,7 @@ def _execute_reschedule(details: dict) -> str:
         new_slot.is_available = False
         appt.timeslot_id = new_slot.id
         appt.doctor_id   = new_slot.doctor_id
+        appt.status      = "rescheduled"
         db.commit()
         doctor = db.get(Doctor, new_slot.doctor_id)
         return (

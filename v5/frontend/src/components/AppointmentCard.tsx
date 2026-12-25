@@ -25,6 +25,7 @@ function canPatientCancel(slotDate: string, startTime: string): boolean {
 
 const statusColor: Record<string, string> = {
   scheduled: '#2563eb',
+  rescheduled: '#d97706',
   cancelled: '#dc2626',
   completed: '#16a34a',
 }

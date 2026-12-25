@@ -106,7 +106,7 @@ def seed():
                           "14:00", "14:30", "15:00", "15:30", "16:00"]
             today = date.today()
             slots_created = 0
-            for offset in range(1, 15):
+            for offset in range(0, 15):
                 day = today + timedelta(days=offset)
                 for t in slot_times:
                     exists = db.query(TimeSlot).filter_by(

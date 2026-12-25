@@ -10,7 +10,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 
 # .env lives in rag_full/
 from dotenv import load_dotenv
-load_dotenv(os.path.join(BASE, ".env"))
+load_dotenv(os.path.join(BASE, "backend", ".env"))
 
 # Point SQLAlchemy to rag_full/backend/clinic.db
 V2_BACKEND = os.path.abspath(os.path.join(BASE, "backend"))

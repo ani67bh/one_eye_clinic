@@ -20,6 +20,7 @@ interface Patient {
   id: number; full_name: string; email: string; date_of_birth: string; contact_number: string; medical_notes: string | null
 }
 interface RedFlag { issue: string; severity: 'low' | 'medium' | 'high' }
+interface Slot { id: number; slot_date: string; start_time: string; is_available: boolean }
 
 export default function DoctorDashboard() {
   const { fullName, logout } = useAuth()
@@ -28,7 +29,7 @@ export default function DoctorDashboard() {
   const [filterDate, setFilterDate] = useState('')
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
   const [loadingPatient, setLoadingPatient] = useState(false)
-  const [tab, setTab] = useState<'appointments' | 'patient'>('appointments')
+  const [tab, setTab] = useState<'appointments' | 'slots' | 'patient'>('appointments')
 
   const [summaryState, setSummaryState] = useState<Record<number, { loading: boolean; text: string | null }>>({})
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -41,12 +42,29 @@ export default function DoctorDashboard() {
   const [patientFilter, setPatientFilter] = useState('')
   const [loadingPatients, setLoadingPatients] = useState(false)
 
+  const [slots, setSlots] = useState<Slot[]>([])
+  const [slotDate, setSlotDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [doctorId, setDoctorId] = useState<number | null>(null)
+
   function fetchAppointments(date?: string) {
     const params = date ? { date } : {}
     api.get('/appointments', { params }).then(r => setAppointments(r.data)).catch(() => {})
   }
 
   useEffect(() => { fetchAppointments() }, [])
+
+  useEffect(() => {
+    api.get('/doctors').then(r => { if (r.data.length > 0) setDoctorId(r.data[0].id) }).catch(() => {})
+  }, [])
+
+  function fetchSlots(date: string) {
+    if (!doctorId) return
+    api.get(`/doctors/${doctorId}/slots`, { params: { date } })
+      .then(r => setSlots(r.data))
+      .catch(() => {})
+  }
+
+  useEffect(() => { if (doctorId) fetchSlots(slotDate) }, [doctorId, slotDate])
 
   function fetchAllPatients() {
     setLoadingPatients(true)
@@ -161,6 +179,7 @@ export default function DoctorDashboard() {
 
       <div style={{ borderBottom: '1px solid #e5e7eb', marginBottom: 20 }}>
         <button style={tabStyle(tab === 'appointments')} onClick={() => setTab('appointments')}>My Appointments</button>
+        <button style={tabStyle(tab === 'slots')} onClick={() => setTab('slots')}>My Slots</button>
         <button
           style={tabStyle(tab === 'patient')}
           onClick={() => setTab('patient')}
@@ -262,6 +281,40 @@ export default function DoctorDashboard() {
                 </div>
               )
             })
+          }
+        </>
+      )}
+
+      {tab === 'slots' && (
+        <>
+          <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'center' }}>
+            <label style={{ fontSize: 14 }}>Date:</label>
+            <input
+              type="date"
+              value={slotDate}
+              onChange={e => setSlotDate(e.target.value)}
+              style={{ padding: 6 }}
+            />
+          </div>
+          {slots.length === 0
+            ? <p style={{ color: '#6b7280' }}>No slots on {slotDate}.</p>
+            : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {slots.map(s => (
+                  <div key={s.id} style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                    padding: '10px 14px', borderRadius: 6,
+                    border: `1px solid ${s.is_available ? '#bbf7d0' : '#fca5a5'}`,
+                    background: s.is_available ? '#f0fdf4' : '#fef2f2',
+                  }}>
+                    <span style={{ fontSize: 14, fontWeight: 500 }}>{s.start_time}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: s.is_available ? '#16a34a' : '#dc2626' }}>
+                      {s.is_available ? 'Available' : 'Booked'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )
           }
         </>
       )}

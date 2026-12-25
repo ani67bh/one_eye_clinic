@@ -19,5 +19,6 @@ export default defineConfig({
     setupFiles: './src/tests/setup.ts',
     reporters: ['verbose', 'html'],
     outputFile: { html: './test_report.html' },
+    exclude: ['**/node_modules/**', '**/e2e/**'],
   },
 })

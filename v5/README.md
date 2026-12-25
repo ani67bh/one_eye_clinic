@@ -9,7 +9,7 @@ and costed. Golden datasets, LLM-as-judge, RAGAS metrics, safety guardrails,
 and a live monitoring dashboard complete the picture.
 
 This folder is standalone — it has its own backend, frontend, database, and venv.
-Backend runs on port 8001. Frontend runs on port 3001.
+Backend runs on port 8000. Frontend runs on port 3000.
 
 ================================================================================
 WHAT'S NEW IN V5 — LLMOps + Evals
@@ -176,18 +176,18 @@ OPIK SETUP (choose one)
     Dashboard: http://localhost:5173
     (Leave OPIK_API_KEY blank — SDK connects to localhost automatically)
 
-START BACKEND (port 8001)
+START BACKEND (port 8000)
 -------------------------
 
   cd v5/backend
-  venv/bin/uvicorn main:app --reload --port 8001
+  venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
 
-START FRONTEND (port 3001)
+START FRONTEND (port 3000)
 --------------------------
 
   cd v5/frontend
-  npm run dev -- --port 3001
-  Open: http://localhost:3001
+  npm run dev
+  Open: http://localhost:3000
 
 ================================================================================
 HOW TO RUN ALL TESTS
@@ -247,6 +247,8 @@ EVAL SUITE — LLM EVALUATION TESTS
 
   Note: Run one suite at a time to avoid Gemini rate limits.
         Wait ~60s between suites if running all.
+        The eval runner has a 3s inter-call delay and 15s retry built in.
+        If you still see empty intent results, wait 2 minutes and re-run that suite.
 
 WHAT EVAL TESTS COVER
 ---------------------
@@ -274,7 +276,7 @@ QUICK FULL TEST RUN (all suites)
 ---------------------------------
 
   # Terminal 1 — backend must be running for eval_suite
-  cd v5/backend && venv/bin/uvicorn main:app --port 8001
+  cd v5/backend && venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
 
   # Terminal 2 — run all tests
   cd v5/backend
@@ -308,7 +310,7 @@ OPIK INTEGRATION NOTES
 MONITORING DASHBOARD
 --------------------
 
-  Login at http://localhost:3001 as staff
+  Login at http://localhost:3000 as staff
   → Click "LLMOps Dashboard"
   → Overview:  stat cards (calls, tokens, cost, eval pass rate)
   → Traces:    every LLM call with latency + cost
@@ -319,14 +321,14 @@ MONITORING DASHBOARD
 ADDITIONAL TESTS TO RUN
 ================================================================================
 
-Pre-requisite: Backend on port 8001 + Frontend on port 3001 both running.
+Pre-requisite: Backend on port 8000 + Frontend on port 3000 both running.
 
 ──────────────────────────────────────────
 1. LOGIN & NAVIGATION
 ──────────────────────────────────────────
 
   Step                                       Expected
-  Go to http://localhost:3001                Redirects to /login
+  Go to http://localhost:3000                Redirects to /login
   Login with wrong password                 Error: "Invalid credentials."
   Login as staff                            Redirects to /staff
   Login as doctor                           Redirects to /doctor
@@ -389,7 +391,7 @@ Pre-requisite: Backend on port 8001 + Frontend on port 3001 both running.
 6. COST TRACKING — LLMOps DASHBOARD
 ──────────────────────────────────────────
 
-  Login as staff → click "LLMOps Dashboard"
+  Login as staff (http://localhost:3000) → click "LLMOps Dashboard"
   Make 3–4 bookings via Booking Assistant
   → Traces tab: new rows per Gemini call with latency + cost
   → Costs tab:  breakdown by intent (book/cancel/read), token counts, USD
@@ -409,9 +411,11 @@ Pre-requisite: Backend on port 8001 + Frontend on port 3001 both running.
 ──────────────────────────────────────────
 
   Login as doctor
-  → Sees today's appointments
+  → Sees today's appointments (My Appointments tab)
+  → Click "My Slots" tab → pick a date → see available/booked slots
   → Click "Mark Complete" on an appointment → status changes to COMPLETED
   → Click "Generate Summary" → AI visit summary generated and saved
+  → Reschedule via Booking Assistant → appointment shows RESCHEDULED (amber)
 
 ──────────────────────────────────────────
 9. OPIK DASHBOARD (if connected)
@@ -427,8 +431,11 @@ Pre-requisite: Backend on port 8001 + Frontend on port 3001 both running.
 ──────────────────────────────────────────
 
   Open in browser:
-    v5/backend/evals/eval_report_golden.html  → 10/10 booking + 10/10 RAG ✅
-    v5/backend/evals/eval_report_safety.html  → 10/10, TP=7 TN=3 FP=0 FN=0 ✅
+    v5/backend/evals/eval_report_booking.html → 20/20 ✅  intent_accuracy=1.00  entity_f1=0.52
+    v5/backend/evals/eval_report_golden.html  → 10/10 booking ✅  intent_accuracy=1.00  entity_f1=0.71
+                                                10/10 RAG ✅  route_accuracy=1.00
+    v5/backend/evals/eval_report_rag.html     → 15/15 ✅  route_accuracy=1.00
+    v5/backend/evals/eval_report_safety.html  → 10/10 ✅  TP=7 TN=3 FP=0 FN=0
 
   Run and verify:
     venv/bin/python evals/eval_suite.py --suite booking
@@ -467,13 +474,53 @@ DEMO CREDENTIALS
 
 Note: seed.py does not create appointments.
       Book one via Staff Dashboard before testing cancel / reschedule.
+      Slots are seeded from today (inclusive) for 15 days.
+
+================================================================================
+BUG FIXES & IMPROVEMENTS (post-v5 release)
+================================================================================
+
+1. Appointment status: "rescheduled"
+   - Added "rescheduled" as a valid status (was limited to scheduled/cancelled/completed)
+   - Rescheduled appointments now appear as RESCHEDULED (amber) in all dashboards
+   - Cancel and re-reschedule operations now work on rescheduled appointments too
+   - Database constraint updated — reseed required after this change
+
+2. Booking agent: patient appointments vs. available slots
+   - Fixed execute_read_node to check patient name BEFORE date
+   - Previously, stale date words ("tomorrow", "today") in conversation history
+     caused "show Rahul Nair appointments" to show available slots instead
+   - _resolve_date() now skips history scan when a patient name is present
+
+3. Booking agent: relative date expressions
+   - Improved CLASSIFY_PROMPT to handle "day after [date]", "day before [date]",
+     "in N days", "day after tomorrow" etc.
+   - LLM now resolves all relative dates to absolute YYYY-MM-DD before returning
+
+4. Doctor Dashboard: My Slots tab
+   - Doctors can now view their available/booked slots by date
+   - New "My Slots" tab shows green (Available) / red (Booked) for each time slot
+
+5. Seed: slots start from today
+   - seed.py previously started slots from tomorrow (range(1,15))
+   - Changed to range(0,15) so today's slots are always seeded
+
+6. Opik tracing: cost and token metrics
+   - Cost and usage must be on a child LLM span, not the trace itself
+   - Added type="llm", model, provider, usage, total_cost to span.end()
+   - Added client.flush() to ensure batched data is sent immediately
+   - start_time/end_time derived from latency_ms for accurate latency display
+
+7. ingest.py: .env path fix
+   - load_dotenv() was looking for .env in v5/ instead of v5/backend/
+   - Fixed to load_dotenv(os.path.join(BASE, "backend", ".env"))
 
 ================================================================================
 PORTS
 ================================================================================
 
-  Backend API    http://localhost:8001
-  Frontend       http://localhost:3001
+  Backend API    http://localhost:8000
+  Frontend       http://localhost:3000
   Opik Local     http://localhost:5173  (Docker only)
   Opik Cloud     https://www.comet.com/opik
 

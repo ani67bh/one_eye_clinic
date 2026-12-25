@@ -1,6 +1,6 @@
 # One Eye Clinic v5 — Eval Suite Report
 
-**Generated:** 2026-12-24 08:16:56
+**Generated:** 2026-12-25 11:07:49
 
 ---
 
@@ -8,32 +8,32 @@
 
 | Suite | Passed | Total | Key Metric | Score |
 |---|---|---|---|---|
-| Booking Agent | 19 | 20 | Intent Accuracy | ⚠️ 95.00% |
+| Booking Agent | 20 | 20 | Intent Accuracy | ✅ 100.00% |
 
 
 ## Cost Summary
 
-- **Total cost:** $0.001012 USD
+- **Total cost:** $0.001159 USD
 
 - **Total calls:** 20
 
-- **Total tokens:** 8948
+- **Total tokens:** 10904
 
 
 **By component:**
 
-- booking_agent: 20 calls · 8948 tokens · $0.001012
+- booking_agent: 20 calls · 10904 tokens · $0.001159
 
 
 ---
 
 ## Booking Agent
 
-- **intent_accuracy:** 0.9500
+- **intent_accuracy:** 1.0000
 
-- **entity_f1:** 0.4700
+- **entity_f1:** 0.5200
 
-- **passed:** 19
+- **passed:** 20
 
 - **total:** 20
 
@@ -62,4 +62,4 @@
 | BA-017 | I want to cancel Rahul Nair's sched | cancel | cancel | ✅1.0 | 1.00 |
 | BA-018 | Change Priya's appointment to tomor | reschedule | reschedule | ✅1.0 | 0.40 |
 | BA-019 | What is today's date? | chat | chat | ✅1.0 | 0.00 |
-| BA-020 | Book slot 15 for patient 2 | book |  | ❌ | 0.00 |
+| BA-020 | Book slot 15 for patient 2 | book | book | ✅1.0 | 1.00 |

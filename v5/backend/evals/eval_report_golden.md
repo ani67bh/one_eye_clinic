@@ -1,6 +1,6 @@
 # One Eye Clinic v5 — Eval Suite Report
 
-**Generated:** 2026-12-24 08:52:42
+**Generated:** 2026-12-25 11:20:42
 
 ---
 
@@ -14,16 +14,16 @@
 
 ## Cost Summary
 
-- **Total cost:** $0.000511 USD
+- **Total cost:** $0.000582 USD
 
 - **Total calls:** 10
 
-- **Total tokens:** 4497
+- **Total tokens:** 5468
 
 
 **By component:**
 
-- booking_agent: 10 calls · 4497 tokens · $0.000511
+- booking_agent: 10 calls · 5468 tokens · $0.000582
 
 
 ---
