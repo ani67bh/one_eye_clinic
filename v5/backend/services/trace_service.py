@@ -99,7 +99,6 @@ def trace_llm_call(
                 input={"prompt": prompt[:2000]},
                 output={"response": response[:2000]},
                 start_time=start_time,
-                end_time=end_time,
                 tags=tags,
                 metadata={k: v for k, v in (metadata or {}).items()},
             )
@@ -112,7 +111,8 @@ def trace_llm_call(
                 output={"response": response[:2000]},
                 start_time=start_time,
             )
-            span.end(
+            # Use update() instead of end() to avoid "shortly after creation" data loss warning
+            span.update(
                 end_time=end_time,
                 usage={
                     "prompt_tokens":     input_tokens,
@@ -121,7 +121,7 @@ def trace_llm_call(
                 },
                 total_cost=round(cost_usd, 8),
             )
-            trace.end(end_time=end_time)
+            trace.update(end_time=end_time)
             client.flush()
         except Exception:
             pass  # tracing must never break the main flow
