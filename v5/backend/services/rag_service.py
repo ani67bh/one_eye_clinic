@@ -1,9 +1,14 @@
+import logging
 import os
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_chroma import Chroma
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
 from rank_bm25 import BM25Okapi
+from services.trace_service import trace_rag
+from services import cost_service
+
+_log = logging.getLogger(__name__)
 
 DB_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../chroma_db"))
 
@@ -290,12 +295,10 @@ def ask(question: str, k: int = 5) -> dict:
 
     # Trace to Opik + record cost
     try:
-        from services.trace_service import trace_rag
-        from services import cost_service
         trace_rag(full_prompt, answer, latency_ms, route, question)
         cost_service.record("rag", "rag_session", route, full_prompt, answer)
-    except Exception:
-        pass
+    except Exception as e:
+        _log.warning("RAG trace failed: %s", e)
 
     # Safety net: append emergency note if:
     # 1. critical systemic keywords appear in the question itself, OR
