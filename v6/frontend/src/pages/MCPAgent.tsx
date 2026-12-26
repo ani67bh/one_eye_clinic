@@ -122,14 +122,18 @@ export default function MCPAgent() {
               <div style={{ color: '#475569', fontSize: 15, marginBottom: 20 }}>
                 Ask me to book appointments, order lab tests, or look up patient info.
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-                {SUGGESTIONS.map(s => (
-                  <button key={s} onClick={() => send(s)}
-                    style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', padding: '6px 12px', borderRadius: 20, fontSize: 12, cursor: 'pointer' }}>
-                    {s}
-                  </button>
-                ))}
-              </div>
+            </div>
+          )}
+
+          {/* Always show suggestion chips when input is empty */}
+          {!input && !loading && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+              {SUGGESTIONS.map(s => (
+                <button key={s} onClick={() => send(s)}
+                  style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', padding: '6px 12px', borderRadius: 20, fontSize: 12, cursor: 'pointer' }}>
+                  {s}
+                </button>
+              ))}
             </div>
           )}
 

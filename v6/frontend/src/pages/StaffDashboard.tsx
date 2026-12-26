@@ -1,9 +1,32 @@
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import api from '../services/api'
+
+interface Appointment {
+  id: number
+  patient: { full_name: string }
+  doctor:  { full_name: string }
+  slot_date: string
+  start_time: string
+  status: string
+}
+
+const STATUS_COLOR: Record<string, string> = {
+  scheduled:   '#2563eb',
+  rescheduled: '#d97706',
+  cancelled:   '#dc2626',
+  completed:   '#16a34a',
+}
 
 export default function StaffDashboard() {
   const { fullName, logout } = useAuth()
   const navigate = useNavigate()
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+
+  useEffect(() => {
+    api.get('/appointments').then(r => setAppointments(r.data)).catch(() => {})
+  }, [])
 
   function handleLogout() { logout(); navigate('/login') }
 
@@ -63,6 +86,21 @@ export default function StaffDashboard() {
           </div>
         ))}
       </div>
+
+      {/* Recent Appointments */}
+      {appointments.length > 0 && (
+        <div style={{ marginTop: 24, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden' }}>
+          <div style={{ padding: '12px 18px', borderBottom: '1px solid #e2e8f0', fontWeight: 600, fontSize: 14 }}>
+            Recent Appointments
+          </div>
+          {appointments.slice(0, 5).map(a => (
+            <div key={a.id} style={{ padding: '10px 18px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+              <span><strong>{a.patient.full_name}</strong> · {a.slot_date} {a.start_time}</span>
+              <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>{a.status}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* MCP Architecture diagram */}
       <div style={{ marginTop: 28, background: '#0f172a', borderRadius: 10, padding: 20, color: '#94a3b8', fontSize: 12, fontFamily: 'monospace' }}>

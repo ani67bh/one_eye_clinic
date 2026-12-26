@@ -72,26 +72,47 @@ async def _run_agent(message: str, session_id: str) -> dict:
 
     result = await agent.ainvoke({"messages": lc_messages})
 
-    # Extract final reply
+    # Extract tool calls and final reply from agent messages
     reply = ""
     new_tool_calls = []
+
+    def _text(content) -> str:
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            return "".join(
+                c.get("text", "") if isinstance(c, dict) else str(c)
+                for c in content
+            )
+        return str(content) if content else ""
+
     for msg in result["messages"]:
+        msg_type = type(msg).__name__
+
+        # AI message with tool calls — record pending tool calls
         if hasattr(msg, "tool_calls") and msg.tool_calls:
             for tc in msg.tool_calls:
                 new_tool_calls.append({
-                    "server":  _resolve_server(tc["name"], tools),
-                    "tool":    tc["name"],
-                    "args":    tc["args"],
-                    "result":  None,
+                    "server": _resolve_server(tc["name"], tools),
+                    "tool":   tc["name"],
+                    "args":   tc["args"],
+                    "result": None,
                 })
-        elif hasattr(msg, "content") and isinstance(msg.content, str) and msg.content:
-            if hasattr(msg, "name") and msg.name:
-                for tc in reversed(new_tool_calls):
-                    if tc["tool"] == msg.name and tc["result"] is None:
-                        tc["result"] = msg.content
-                        break
-            else:
-                reply = msg.content
+
+        # Tool result message — match to pending tool call
+        elif msg_type == "ToolMessage":
+            tool_name = getattr(msg, "name", None)
+            content   = _text(msg.content)
+            for tc in reversed(new_tool_calls):
+                if (not tool_name or tc["tool"] == tool_name) and tc["result"] is None:
+                    tc["result"] = content
+                    break
+
+        # Final AI message (no tool calls) — this is the reply
+        elif msg_type == "AIMessage":
+            text = _text(msg.content)
+            if text:
+                reply = text
 
     # Update history
     history.append({"role": "user", "text": message})
