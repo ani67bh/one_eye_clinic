@@ -143,12 +143,19 @@ async def _run_agent(message: str, session_id: str) -> dict:
     }
 
 
-def _resolve_server(tool_name: str, tools) -> str:
-    for t in tools:
-        if hasattr(t, "name") and t.name == tool_name:
-            # langchain-mcp-adapters stores server name in metadata
-            meta = getattr(t, "metadata", {}) or {}
-            return meta.get("server", "unknown")
+_ONE_EYE_TOOLS = {
+    "get_available_slots", "book_appointment", "cancel_appointment",
+    "reschedule_appointment", "get_patient_appointments", "get_patient_info",
+}
+_CITY_CARE_TOOLS = {
+    "get_test_types", "check_lab_availability", "order_test", "get_lab_results",
+}
+
+def _resolve_server(tool_name: str, tools=None) -> str:
+    if tool_name in _ONE_EYE_TOOLS:
+        return "one-eye-clinic"
+    if tool_name in _CITY_CARE_TOOLS:
+        return "city-care-lab"
     return "unknown"
 
 
