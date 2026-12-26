@@ -30,11 +30,31 @@ export default function PatientDashboard() {
   const navigate = useNavigate()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [labResults, setLabResults] = useState('')
+  const [loadingLab, setLoadingLab] = useState(false)
 
   useEffect(() => {
     api.get('/appointments').then(r => setAppointments(r.data)).catch(() => {})
-    api.get('/patients/me').then(r => setProfile(r.data)).catch(() => {})
+    api.get('/patients/me').then(r => {
+      setProfile(r.data)
+      fetchLabResults(r.data.full_name)
+    }).catch(() => {})
   }, [])
+
+  async function fetchLabResults(patientName: string) {
+    setLoadingLab(true)
+    try {
+      const { data } = await api.post('/agent/chat', {
+        message: `Get all lab results for ${patientName}`,
+        session_id: `patient-lab-${Date.now()}`,
+      })
+      setLabResults(data.reply)
+    } catch {
+      setLabResults('')
+    } finally {
+      setLoadingLab(false)
+    }
+  }
 
   async function cancel(id: number) {
     await api.put(`/appointments/${id}/cancel`)
@@ -67,6 +87,27 @@ export default function PatientDashboard() {
           </div>
         </div>
       )}
+
+      {/* Lab Results */}
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 20 }}>
+        <div style={{ padding: '12px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontWeight: 600, fontSize: 14 }}>🧪 My Lab Results</span>
+          {profile && (
+            <button onClick={() => fetchLabResults(profile.full_name)} disabled={loadingLab}
+              style={{ fontSize: 12, padding: '3px 10px', border: '1px solid #e2e8f0', borderRadius: 4, cursor: 'pointer', background: '#f8fafc' }}>
+              {loadingLab ? 'Loading…' : '↻ Refresh'}
+            </button>
+          )}
+        </div>
+        <div style={{ padding: '12px 18px' }}>
+          {loadingLab
+            ? <p style={{ color: '#64748b', fontSize: 13 }}>Fetching from City Care Lab…</p>
+            : labResults
+              ? <pre style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: '#1e293b', whiteSpace: 'pre-wrap', fontFamily: 'system-ui, sans-serif' }}>{labResults}</pre>
+              : <p style={{ color: '#94a3b8', fontSize: 13 }}>No lab results found.</p>
+          }
+        </div>
+      </div>
 
       <h3 style={{ marginBottom: 12, fontSize: 16 }}>My Appointments</h3>
 
