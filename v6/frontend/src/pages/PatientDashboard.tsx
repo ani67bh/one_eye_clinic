@@ -103,7 +103,22 @@ export default function PatientDashboard() {
           {loadingLab
             ? <p style={{ color: '#64748b', fontSize: 13 }}>Fetching from City Care Lab…</p>
             : labResults
-              ? <pre style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: '#1e293b', whiteSpace: 'pre-wrap', fontFamily: 'system-ui, sans-serif' }}>{labResults}</pre>
+              ? labResults.split(/\n\n+/).filter(s => s.trim()).map((block, i) => (
+                  <div key={i} style={{
+                    padding: '10px 14px',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 6,
+                    fontSize: 13,
+                    lineHeight: 1.8,
+                    color: '#1e293b',
+                    whiteSpace: 'pre-wrap',
+                    fontFamily: 'system-ui, sans-serif',
+                    marginBottom: i < labResults.split(/\n\n+/).filter(s => s.trim()).length - 1 ? 10 : 0,
+                  }}>
+                    {block.trim()}
+                  </div>
+                ))
               : <p style={{ color: '#94a3b8', fontSize: 13 }}>No lab results found.</p>
           }
         </div>
