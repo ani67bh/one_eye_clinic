@@ -27,7 +27,12 @@ const SERVER_LABEL: Record<string, string> = {
   unknown:          '⚙️ Unknown',
 }
 
-const SESSION_ID = `mcp-${Date.now()}`
+const SESSION_ID = (() => {
+  const key = 'mcp_session_id'
+  let id = sessionStorage.getItem(key)
+  if (!id) { id = `mcp-${Date.now()}`; sessionStorage.setItem(key, id) }
+  return id
+})()
 
 const SUGGESTIONS = [
   'Book Priya Sharma for tomorrow at 10am',
@@ -47,6 +52,20 @@ export default function MCPAgent() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  // Restore messages from sessionStorage on mount
+  useEffect(() => {
+    const saved = sessionStorage.getItem('mcp_messages')
+    if (saved) {
+      try { setMessages(JSON.parse(saved)) } catch {}
+    }
+  }, [])
+
+  // Persist messages to sessionStorage on change
+  useEffect(() => {
+    if (messages.length > 0)
+      sessionStorage.setItem('mcp_messages', JSON.stringify(messages))
   }, [messages])
 
   async function send(text: string) {

@@ -22,13 +22,20 @@ _tool_calls: dict[str, list[dict]] = {}
 
 
 def _get_server_params():
-    from mcp import StdioServerParameters
-    python = sys.executable
-    one_eye = str(BASE / "mcp_servers" / "one_eye_server.py")
+    python   = sys.executable
+    one_eye  = str(BASE / "mcp_servers" / "one_eye_server.py")
     city_care = str(BASE / "mcp_servers" / "city_care_lab_server.py")
     return {
-        "one-eye-clinic": StdioServerParameters(command=python, args=[one_eye]),
-        "city-care-lab":  StdioServerParameters(command=python, args=[city_care]),
+        "one-eye-clinic": {
+            "transport": "stdio",
+            "command":   python,
+            "args":      [one_eye],
+        },
+        "city-care-lab": {
+            "transport": "stdio",
+            "command":   python,
+            "args":      [city_care],
+        },
     }
 
 
