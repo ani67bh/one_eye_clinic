@@ -48,10 +48,16 @@ export default function MCPAgent() {
   const [input, setInput]       = useState('')
   const [loading, setLoading]   = useState(false)
   const [activeTools, setActiveTools] = useState<ToolCall[]>([])
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const bottomRef    = useRef<HTMLDivElement>(null)
+  const toolPanelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  useEffect(() => {
+    if (toolPanelRef.current)
+      toolPanelRef.current.scrollTop = toolPanelRef.current.scrollHeight
   }, [messages])
 
   // Restore messages from sessionStorage on mount
@@ -187,7 +193,7 @@ export default function MCPAgent() {
           <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>Live trace of server interactions</div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div ref={toolPanelRef} style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {allToolCalls.length === 0 && (
             <div style={{ color: '#475569', fontSize: 12, textAlign: 'center', marginTop: 40 }}>
               Tool calls will appear here as the agent works.

@@ -5,11 +5,12 @@ import api from '../services/api'
 
 interface Appointment {
   id: number
-  patient: { full_name: string }
-  doctor:  { full_name: string }
-  slot_date: string
+  patient:    { full_name: string }
+  doctor:     { full_name: string }
+  slot_date:  string
   start_time: string
-  status: string
+  status:     string
+  ai_summary: string | null
 }
 
 const STATUS_COLOR: Record<string, string> = {
@@ -87,16 +88,33 @@ export default function StaffDashboard() {
         ))}
       </div>
 
-      {/* Recent Appointments */}
+      {/* Recent Appointments — full detail */}
       {appointments.length > 0 && (
         <div style={{ marginTop: 24, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden' }}>
           <div style={{ padding: '12px 18px', borderBottom: '1px solid #e2e8f0', fontWeight: 600, fontSize: 14 }}>
             Recent Appointments
           </div>
-          {appointments.slice(0, 5).map(a => (
-            <div key={a.id} style={{ padding: '10px 18px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-              <span><strong>{a.patient.full_name}</strong> · {a.slot_date} {a.start_time}</span>
-              <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>{a.status}</span>
+          {appointments.slice(0, 10).map((a, idx) => (
+            <div key={a.id} style={{
+              padding: '12px 18px',
+              borderBottom: idx < appointments.slice(0, 10).length - 1 ? '1px solid #f1f5f9' : 'none',
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <strong style={{ fontSize: 14 }}>{a.patient.full_name}</strong>
+                  <span style={{ fontSize: 12, color: '#64748b', marginLeft: 10 }}>with Dr. {a.doctor.full_name}</span>
+                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{a.slot_date} · {a.start_time}</div>
+                </div>
+                <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', marginTop: 2 }}>
+                  {a.status}
+                </span>
+              </div>
+              {a.ai_summary && (
+                <div style={{ marginTop: 8, padding: '8px 12px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 6, fontSize: 12, color: '#14532d', lineHeight: 1.6 }}>
+                  <strong style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Visit Summary: </strong>
+                  {a.ai_summary}
+                </div>
+              )}
             </div>
           ))}
         </div>
