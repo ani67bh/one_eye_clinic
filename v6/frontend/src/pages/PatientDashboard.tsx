@@ -105,10 +105,11 @@ export default function PatientDashboard() {
             : labResults
               ? (() => {
                   // Split on double newlines OR on lines starting with result icons
-                  const blocks = labResults
-                    .split(/\n(?=\s*[✅⚠️])|(?:\n\n+)/)
-                    .map(s => s.trim())
-                    .filter(s => s.length > 0)
+                  // Handle both markdown bullets (* **Test**...) and icon-prefixed blocks
+                  const isBulletList = labResults.trim().startsWith('*') || labResults.trim().startsWith('-')
+                  const blocks = isBulletList
+                    ? labResults.split(/\n(?=\s*[\*\-])/).map(s => s.replace(/^\s*[\*\-]\s*/, '').trim()).filter(s => s.length > 0)
+                    : labResults.split(/\n(?=\s*[✅⚠️])|(?:\n\n+)/).map(s => s.trim()).filter(s => s.length > 0)
                   return blocks.map((block, i) => (
                     <div key={i} style={{
                       padding: '10px 14px',
@@ -118,12 +119,11 @@ export default function PatientDashboard() {
                       fontSize: 13,
                       lineHeight: 1.8,
                       color: '#1e293b',
-                      whiteSpace: 'pre-wrap',
                       fontFamily: 'system-ui, sans-serif',
                       marginBottom: i < blocks.length - 1 ? 10 : 0,
-                    }}>
-                      {block}
-                    </div>
+                    }}
+                      dangerouslySetInnerHTML={{ __html: block.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }}
+                    />
                   ))
                 })()
               : <p style={{ color: '#94a3b8', fontSize: 13 }}>No lab results found.</p>
