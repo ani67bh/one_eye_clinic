@@ -12,14 +12,29 @@ All data is simulated — no real lab backend.
 Run standalone:  python mcp_servers/city_care_lab_server.py
 Consumed by:     services/mcp_agent_service.py via stdio transport
 """
-import os, sys, random
+import os, sys, json, random
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP("city-care-lab")
+
+# ── Persistent storage ────────────────────────────────────────────────────────
+_DATA_FILE = Path(__file__).parent.parent / "city_care_lab_data.json"
+
+def _load_results() -> dict:
+    if _DATA_FILE.exists():
+        try:
+            return json.loads(_DATA_FILE.read_text())
+        except Exception:
+            pass
+    return {}
+
+def _save_results(results: dict) -> None:
+    _DATA_FILE.write_text(json.dumps(results, indent=2))
 
 # ── Simulated data ─────────────────────────────────────────────────────────────
 
@@ -62,8 +77,8 @@ TEST_CATALOGUE = {
     },
 }
 
-# Simulated patient results store (keyed by patient name + test)
-_RESULTS: dict[str, dict] = {
+# Seeded baseline results (always present)
+_SEED_RESULTS: dict[str, dict] = {
     "Priya Sharma|HbA1c":               {"value": "5.4%",  "status": "Normal", "reference": "<5.7%"},
     "Priya Sharma|Blood Sugar (Fasting)": {"value": "92 mg/dL", "status": "Normal", "reference": "70-99 mg/dL"},
     "Arjun Mehta|HbA1c":                {"value": "9.2%",  "status": "High ⚠️", "reference": "<5.7% (diabetic target <7%)"},
@@ -71,6 +86,9 @@ _RESULTS: dict[str, dict] = {
     "Sunita Verma|Eye Pressure (IOP)":  {"value": "18 mmHg", "status": "Normal", "reference": "10-21 mmHg"},
     "Rahul Nair|Visual Acuity":         {"value": "6/12 OD, 6/9 OS", "status": "Reduced OD", "reference": "6/6 both eyes"},
 }
+
+# Merge seeded + persisted results (persisted takes precedence for new entries)
+_RESULTS: dict[str, dict] = {**_SEED_RESULTS, **_load_results()}
 
 _ORDERS: list[dict] = []
 
@@ -160,14 +178,18 @@ def order_test(patient_name: str, test_name: str, preferred_date: str) -> str:
     else:
         results_date = (datetime.strptime(preferred_date, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
 
-    _ORDERS.append({
-        "ref": ref_num,
-        "patient": patient_name,
-        "test": matched,
-        "date": preferred_date,
-        "results_date": results_date,
-        "ordered_at": ordered_at,
-    })
+    order = {
+        "ref": ref_num, "patient": patient_name, "test": matched,
+        "date": preferred_date, "results_date": results_date, "ordered_at": ordered_at,
+    }
+    _ORDERS.append(order)
+    # Also store a pending result entry so it shows in get_lab_results
+    _RESULTS[f"{patient_name}|{matched} (Ordered)"] = {
+        "value":     f"Ordered — results expected by {results_date}",
+        "status":    "Pending",
+        "reference": f"Ref: {ref_num}",
+    }
+    _save_results({k: v for k, v in _RESULTS.items() if k not in _SEED_RESULTS})
 
     return (
         f"✅ Lab test ordered!\n"
@@ -241,6 +263,7 @@ def add_visit_report(patient_name: str, summary: str, appointment_id: int) -> st
         "status":    "Doctor Report",
         "reference": f"Recorded {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC",
     }
+    _save_results({k: v for k, v in _RESULTS.items() if k not in _SEED_RESULTS})
     return (
         f"✅ Visit report stored in City Care Lab for {patient_name} "
         f"(Appointment #{appointment_id})."
