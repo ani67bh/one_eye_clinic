@@ -125,18 +125,6 @@ export default function MCPAgent() {
             </div>
           )}
 
-          {/* Always show suggestion chips when input is empty */}
-          {!input && !loading && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-              {SUGGESTIONS.map(s => (
-                <button key={s} onClick={() => send(s)}
-                  style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', padding: '6px 12px', borderRadius: 20, fontSize: 12, cursor: 'pointer' }}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-
           {messages.map((m, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
               <div style={{
@@ -161,6 +149,18 @@ export default function MCPAgent() {
           )}
           <div ref={bottomRef} />
         </div>
+
+        {/* Suggestion chips — above input */}
+        {!input && !loading && (
+          <div style={{ padding: '8px 16px 0', display: 'flex', flexWrap: 'wrap', gap: 6, background: '#fff' }}>
+            {SUGGESTIONS.map(s => (
+              <button key={s} onClick={() => send(s)}
+                style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', padding: '5px 11px', borderRadius: 20, fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Input */}
         <div style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0', background: '#fff', display: 'flex', gap: 8 }}>
