@@ -105,10 +105,10 @@ export default function PatientDashboard() {
             : labResults
               ? (() => {
                   // Split on double newlines OR on lines starting with result icons
-                  // Handle both markdown bullets (* **Test**...) and icon-prefixed blocks
-                  const isBulletList = labResults.trim().startsWith('*') || labResults.trim().startsWith('-')
-                  const blocks = isBulletList
-                    ? labResults.split(/\n(?=\s*[\*\-])/).map(s => s.replace(/^\s*[\*\-]\s*/, '').trim()).filter(s => s.length > 0)
+                  // Split on bullet lines (* or -), icon lines (✅⚠️), or double newlines
+                  const hasBullets = /\n\s*[\*\-] /.test(labResults) || /^\s*[\*\-] /.test(labResults)
+                  const blocks = hasBullets
+                    ? labResults.split(/\n(?=\s*[\*\-] )/).map(s => s.replace(/^\s*[\*\-]\s*/, '').trim()).filter(s => s.length > 0)
                     : labResults.split(/\n(?=\s*[✅⚠️])|(?:\n\n+)/).map(s => s.trim()).filter(s => s.length > 0)
                   return blocks.map((block, i) => (
                     <div key={i} style={{

@@ -77,9 +77,9 @@ export default function LabResults() {
             Results from City Care Lab
           </strong>
           {(() => {
-            const isBulletList = result.trim().startsWith('*') || result.trim().startsWith('-')
-            const blocks = isBulletList
-              ? result.split(/\n(?=\s*[\*\-])/).map(s => s.replace(/^\s*[\*\-]\s*/, '').trim()).filter(s => s.length > 0)
+            const hasBullets = /\n\s*[\*\-] /.test(result) || /^\s*[\*\-] /.test(result)
+            const blocks = hasBullets
+              ? result.split(/\n(?=\s*[\*\-] )/).map(s => s.replace(/^\s*[\*\-]\s*/, '').trim()).filter(s => s.length > 0)
               : result.split(/\n(?=\s*[✅⚠️])|(?:\n\n+)/).map(s => s.trim()).filter(s => s.length > 0)
             return blocks.map((block, i) => (
               <div key={i} style={{
