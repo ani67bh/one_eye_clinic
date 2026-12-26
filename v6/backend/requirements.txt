@@ -1,0 +1,28 @@
+# Web framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.9
+
+# Database
+sqlalchemy>=2.0.0
+
+# Auth
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# MCP
+mcp>=1.0.0
+
+# LangChain + MCP adapters
+langchain>=0.3.0
+langchain-google-genai>=2.0.0
+langchain-mcp-adapters>=0.1.0
+langgraph>=0.2.0
+
+# AI
+google-genai>=1.5.0
+
+# Utilities
+python-dotenv>=1.0.0
+pydantic[email]>=2.0.0
+httpx>=0.28.1

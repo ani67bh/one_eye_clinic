@@ -1,0 +1,79 @@
+import { useAuth } from '../context/AuthContext'
+import { useNavigate } from 'react-router-dom'
+
+export default function StaffDashboard() {
+  const { fullName, logout } = useAuth()
+  const navigate = useNavigate()
+
+  function handleLogout() { logout(); navigate('/login') }
+
+  const cards = [
+    {
+      icon: '🤖',
+      title: 'MCP Agent',
+      desc: 'Book, cancel, reschedule and order lab tests via the unified MCP agent.',
+      color: '#1e40af',
+      bg: '#eff6ff',
+      border: '#bfdbfe',
+      action: () => navigate('/mcp-agent'),
+      label: 'Open Agent',
+    },
+    {
+      icon: '🧪',
+      title: 'Lab Results',
+      desc: 'View City Care Lab test results for any patient.',
+      color: '#166534',
+      bg: '#f0fdf4',
+      border: '#bbf7d0',
+      action: () => navigate('/lab-results'),
+      label: 'View Results',
+    },
+  ]
+
+  return (
+    <div style={{ maxWidth: 800, margin: '0 auto', padding: 32, fontFamily: 'system-ui, sans-serif' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: 24 }}>One Eye Clinic</h2>
+          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 14 }}>
+            v6 — MCP Agent + Partner Integration · {fullName}
+          </p>
+        </div>
+        <button onClick={handleLogout}
+          style={{ padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer', background: '#fff', fontSize: 13 }}>
+          Logout
+        </button>
+      </div>
+
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 18px', marginBottom: 24, fontSize: 13, color: '#475569' }}>
+        <strong>What's new in v6:</strong> Two MCP servers (One Eye Clinic + City Care Lab) are connected to a unified LangGraph ReAct agent.
+        Type a single message to book an appointment <em>and</em> order a lab test simultaneously.
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+        {cards.map(card => (
+          <div key={card.title} style={{ background: card.bg, border: `1px solid ${card.border}`, borderRadius: 12, padding: 24 }}>
+            <div style={{ fontSize: 36, marginBottom: 12 }}>{card.icon}</div>
+            <h3 style={{ margin: '0 0 8px', color: card.color, fontSize: 18 }}>{card.title}</h3>
+            <p style={{ margin: '0 0 20px', color: '#475569', fontSize: 13, lineHeight: 1.6 }}>{card.desc}</p>
+            <button onClick={card.action}
+              style={{ background: card.color, color: '#fff', border: 'none', padding: '8px 20px', borderRadius: 6, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+              {card.label}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* MCP Architecture diagram */}
+      <div style={{ marginTop: 28, background: '#0f172a', borderRadius: 10, padding: 20, color: '#94a3b8', fontSize: 12, fontFamily: 'monospace' }}>
+        <div style={{ color: '#7dd3fc', marginBottom: 8, fontWeight: 600 }}>MCP Architecture</div>
+        <div style={{ color: '#2563eb' }}>🏥 One Eye MCP Server</div>
+        <div style={{ paddingLeft: 16, color: '#64748b' }}>→ book_appointment, cancel_appointment, reschedule_appointment</div>
+        <div style={{ paddingLeft: 16, color: '#64748b' }}>→ get_available_slots, get_patient_appointments, get_patient_info</div>
+        <div style={{ color: '#16a34a', marginTop: 8 }}>🧪 City Care Lab MCP Server</div>
+        <div style={{ paddingLeft: 16, color: '#64748b' }}>→ order_test, get_lab_results, check_lab_availability, get_test_types</div>
+        <div style={{ marginTop: 8, color: '#fbbf24' }}>⚡ LangGraph ReAct Agent (Gemini) via langchain-mcp-adapters</div>
+      </div>
+    </div>
+  )
+}
