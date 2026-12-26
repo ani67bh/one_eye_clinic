@@ -103,22 +103,29 @@ export default function PatientDashboard() {
           {loadingLab
             ? <p style={{ color: '#64748b', fontSize: 13 }}>Fetching from City Care Lab…</p>
             : labResults
-              ? labResults.split(/\n\n+/).filter(s => s.trim()).map((block, i) => (
-                  <div key={i} style={{
-                    padding: '10px 14px',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 6,
-                    fontSize: 13,
-                    lineHeight: 1.8,
-                    color: '#1e293b',
-                    whiteSpace: 'pre-wrap',
-                    fontFamily: 'system-ui, sans-serif',
-                    marginBottom: i < labResults.split(/\n\n+/).filter(s => s.trim()).length - 1 ? 10 : 0,
-                  }}>
-                    {block.trim()}
-                  </div>
-                ))
+              ? (() => {
+                  // Split on double newlines OR on lines starting with result icons
+                  const blocks = labResults
+                    .split(/\n(?=\s*[✅⚠️])|(?:\n\n+)/)
+                    .map(s => s.trim())
+                    .filter(s => s.length > 0)
+                  return blocks.map((block, i) => (
+                    <div key={i} style={{
+                      padding: '10px 14px',
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: 6,
+                      fontSize: 13,
+                      lineHeight: 1.8,
+                      color: '#1e293b',
+                      whiteSpace: 'pre-wrap',
+                      fontFamily: 'system-ui, sans-serif',
+                      marginBottom: i < blocks.length - 1 ? 10 : 0,
+                    }}>
+                      {block}
+                    </div>
+                  ))
+                })()
               : <p style={{ color: '#94a3b8', fontSize: 13 }}>No lab results found.</p>
           }
         </div>
