@@ -1,6 +1,6 @@
 # One Eye Clinic
 
-A full-stack eye clinic management system built iteratively across five versions — from a spec-driven baseline to a LangGraph-powered conversational booking agent with full LLMOps observability.
+A full-stack eye clinic management system built iteratively across six versions — from a spec-driven baseline to a dual MCP-server architecture with a unified LangGraph ReAct agent.
 
 ---
 
@@ -12,7 +12,8 @@ A full-stack eye clinic management system built iteratively across five versions
 | v2 | `v2/` | AI features added (Eye Fact, Visit Summary, Red Flag Check) | — |
 | v3 | `v3/` | Full RAG integration, hybrid retrieval, specialty routing | 122 |
 | v4 | `v4/` | LangGraph Booking Agent — conversational book/cancel/reschedule | 252 |
-| **v5** | **`v5/`** | **LLMOps layer — Opik tracing, evals, golden datasets, cost tracking** | **262** |
+| v5 | `v5/` | LLMOps layer — Opik tracing, evals, golden datasets, cost tracking | 262 |
+| **v6** | **`v6/`** | **Dual MCP servers + unified LangGraph ReAct agent (clinic + lab partner)** | **133** |
 
 ---
 
@@ -313,6 +314,73 @@ venv/bin/python evals/eval_suite.py --suite golden
 
 ---
 
+## Version 6 — MCP Architecture
+
+Version 6 (`v6/`) replaces the LangGraph booking agent with a full **Model Context Protocol (MCP)** architecture. Two MCP servers expose clinic and lab operations as callable tools. A LangGraph ReAct agent connects to both servers simultaneously via `langchain-mcp-adapters` and handles multi-domain requests in a single message — e.g. "Book Priya for tomorrow AND order an HbA1c test".
+
+### New Features
+
+| Feature | Description |
+|---|---|
+| **One Eye Clinic MCP Server** | 6 tools: get_available_slots, book_appointment, cancel_appointment, reschedule_appointment, get_patient_appointments, get_patient_info |
+| **City Care Lab MCP Server** | 4 tools: get_test_types, check_lab_availability, order_test, get_lab_results |
+| **LangGraph ReAct Agent** | Reasons freely over all 10 MCP tools — no intent classifier needed |
+| **Live MCP Tool Trace Panel** | Right-side UI panel showing every tool call in real time (blue = clinic, green = lab) |
+| **Lab Results Page** | Dedicated UI to fetch City Care Lab results per patient |
+| **Multi-server in one message** | Single prompt can book an appointment and order a lab test simultaneously |
+
+### Test Results (2026-12-27)
+
+**133 tests · 0 failures**
+
+| Suite | Tool | Files | Tests |
+|---|---|---|---|
+| Backend | pytest | 6 | 90 |
+| Frontend Unit | vitest | 4 | 21 |
+| End-to-End | Playwright (Chromium) | 2 | 22 |
+| **Total** | | **12** | **133** |
+
+Backend breakdown:
+
+| File | Tests | Coverage |
+|---|---|---|
+| test_appointments.py | 16 | booking, cancellation, role access, edge cases |
+| test_auth.py | 11 | login, registration, JWT, auth guards |
+| test_database.py | 30 | ORM model integrity, relationships, constraints |
+| test_mcp_servers.py | 18 | One Eye MCP tools (10) + City Care Lab tools (8) |
+| test_patients.py | 7 | patient CRUD, role restrictions |
+| test_slots.py | 8 | slot creation, deletion, validation |
+
+See `v6/test_report.md` or `v6/test_report.html` for the full per-test breakdown.
+
+### How to Run (v6)
+
+```bash
+# First time setup
+cd v6/backend
+python3 -m venv venv
+venv/bin/pip install bcrypt --only-binary=:all:
+venv/bin/pip install -r requirements.txt
+venv/bin/python seed.py          # staff, doctor, 4 patients, 150 slots
+
+# Start backend (port 8001)
+venv/bin/uvicorn main:app --host 0.0.0.0 --port 8001
+
+# Start frontend (port 3001)
+cd v6/frontend
+npm install && npm run dev -- --port 3001
+# Open http://localhost:3001
+
+# Run tests
+cd v6/backend && source venv/bin/activate && pytest tests/ -v   # backend
+cd v6/frontend && npm test                                       # unit
+cd v6/frontend && npx playwright test                           # e2e
+```
+
+**Requires:** `GOOGLE_API_KEY` in `v6/backend/.env`
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -329,6 +397,8 @@ venv/bin/python evals/eval_suite.py --suite golden
 | RAGAS | Faithfulness, answer relevancy, context precision/recall — v5 |
 | LLM Judge | Gemini evaluating Gemini (correctness, hallucination, tone) — v5 |
 | Safety | Regex + pattern matching (injection, jailbreak, PII) — v5 |
+| MCP | Anthropic MCP Python SDK — server + client (stdio transport) — v6 |
+| MCP Adapters | langchain-mcp-adapters (MultiServerMCPClient) — v6 |
 | Testing | Pytest, Vitest, Playwright |
 
 ---

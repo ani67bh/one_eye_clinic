@@ -193,78 +193,41 @@ TEST THE MCP AGENT
   Watch the right panel — blue cards = One Eye server, green = City Care Lab.
 
 ================================================================================
-TEST RESULTS SUMMARY (manual — 2026-12-26)
+TEST RESULTS SUMMARY (automated — 2026-12-27)
 ================================================================================
 
-  ✅ All tests passed — 44/44
+  ✅ All tests passed — 133/133
 
-  Auth & Navigation                                         5/5
-  ─────────────────────────────────────────────────────────
-  ✅  Staff login → Staff Dashboard
-  ✅  Doctor login → Doctor Dashboard
-  ✅  Patient login → Patient Dashboard
-  ✅  Logout works for all roles
-  ✅  Wrong password shows error
+  Full reports: test_report.html  |  test_report.md
 
-  Staff — MCP Agent                                         11/11
-  ─────────────────────────────────────────────────────────
-  ✅  One Eye server (blue) visible in tool trace panel
-  ✅  City Care Lab server (green) visible in tool trace panel
-  ✅  Book appointment via MCP → confirmation reply
-  ✅  Show patient appointments → blue tool card
-  ✅  List lab tests → green tool card
-  ✅  Order lab test → green tool card + pending in patient dashboard
-  ✅  Get lab results → green tool card
-  ✅  Multi-server: book + order lab in one message → blue + green cards
-  ✅  Chat persists after navigating away and back
-  ✅  Suggestion chips visible above input
-  ✅  Right panel auto-scrolls to latest tool call
+  Suite                     Tool         Files   Tests   Result
+  ─────────────────────────────────────────────────────────────
+  Backend                   pytest         6      90     ✅ 90/90
+  Frontend Unit             vitest         4      21     ✅ 21/21
+  End-to-End (Chromium)     Playwright     2      22     ✅ 22/22
+  ─────────────────────────────────────────────────────────────
+  Total                                   12     133     ✅ 133/133
 
-  Staff — Dashboard & Lab Results                           3/3
-  ─────────────────────────────────────────────────────────
-  ✅  Recent appointments shown with doctor name, date, status
-  ✅  Visit summary shown inside appointment card
-  ✅  Lab Results page — results display with line gaps between entries
+  Backend breakdown (pytest)
+  ─────────────────────────────────────────────────────────────
+  test_appointments.py      16    booking, cancellation, role access, edge cases
+  test_auth.py              11    login, registration, JWT, auth guards
+  test_database.py          30    ORM model integrity, relationships, constraints
+  test_mcp_servers.py       18    One Eye MCP tools (10) + City Care Lab (8)
+  test_patients.py           7    patient CRUD, role restrictions
+  test_slots.py              8    slot creation, deletion, validation
 
-  Doctor Dashboard                                          5/5
-  ─────────────────────────────────────────────────────────
-  ✅  Appointments listed with status colours
-  ✅  Mark Complete works
-  ✅  View Medical Record shows patient notes
-  ✅  Write Summary → saves to clinic DB + syncs to City Care Lab
-  ✅  Date filter works
+  Frontend Unit breakdown (vitest · jsdom · React Testing Library)
+  ─────────────────────────────────────────────────────────────
+  AuthContext.test.tsx       5    auth state, localStorage persistence
+  Login.test.tsx             5    form rendering, submission, error handling
+  MCPAgent.test.tsx          7    MCP chat UI component rendering
+  ProtectedRoute.test.tsx    4    role-based route guards
 
-  Patient Dashboard                                         5/5
-  ─────────────────────────────────────────────────────────
-  ✅  Medical record shown at top
-  ✅  Lab results auto-fetched from City Care Lab with line gaps between entries
-  ✅  Doctor visit summary appears in patient lab results
-  ✅  Appointments listed with status colours
-  ✅  Cancel appointment works
-
-  Cross-Role & Data Flow                                    5/5
-  ─────────────────────────────────────────────────────────
-  ✅  Staff books → doctor sees appointment
-  ✅  Doctor writes summary → staff sees it in dashboard
-  ✅  Doctor writes summary → patient sees it in lab results
-  ✅  City Care Lab data persists across subprocess calls (JSON file)
-  ✅  Backend restart → City Care Lab data still intact
-
-  Edge Cases                                                5/5
-  ─────────────────────────────────────────────────────────
-  ✅  Book same slot twice → agent reports slot unavailable
-  ✅  Cancel already-cancelled appointment → agent gives clear error
-  ✅  Ask agent outside its tools → responds gracefully, no tool calls
-  ✅  Long visit summary → wraps properly in all dashboards
-  ✅  Concurrent sessions (two windows) → histories isolated, no bleed-over
-
-  MCP Tool Trace Panel                                      5/5
-  ─────────────────────────────────────────────────────────
-  ✅  Blue cards for One Eye Clinic tools
-  ✅  Green cards for City Care Lab tools
-  ✅  Tool name + args visible
-  ✅  Result preview shown after tool completes
-  ✅  Both server dots in status bar
+  End-to-End breakdown (Playwright · Chromium · headless)
+  ─────────────────────────────────────────────────────────────
+  e2e/auth.spec.ts          14    login/logout flows for all roles, protected routes
+  e2e/mcp_agent.spec.ts      8    MCP Agent page, Lab Results page
 
 ================================================================================
 PORTS

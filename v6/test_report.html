@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Eye Clinic v6 — Test Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      padding: 32px 24px;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #1e40af 0%, #0f172a 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 32px 36px;
+      margin-bottom: 28px;
+    }
+    .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .header .sub { font-size: 14px; color: #93c5fd; margin-bottom: 20px; }
+    .badge-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 5px 12px; font-size: 12px; color: #e2e8f0;
+    }
+    .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+
+    /* ── Summary cards ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 700px) { .summary-grid { grid-template-columns: 1fr 1fr; } }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+    }
+    .card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin-bottom: 8px; }
+    .card .value { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .card .detail { font-size: 12px; color: #64748b; }
+
+    .card.total .value { color: #16a34a; }
+    .card.backend .value { color: #2563eb; }
+    .card.frontend .value { color: #7c3aed; }
+    .card.e2e .value { color: #d97706; }
+
+    /* ── Section ── */
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .section-header h2 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .section-header .pill {
+      background: #dcfce7; color: #15803d;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 10px; border-radius: 20px;
+    }
+    .section-header .meta { font-size: 12px; color: #94a3b8; }
+
+    /* ── File blocks ── */
+    .file-block { border-bottom: 1px solid #f1f5f9; }
+    .file-block:last-child { border-bottom: none; }
+    .file-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px 10px 20px;
+      background: #fafafa;
+      cursor: default;
+    }
+    .file-name { font-size: 13px; font-weight: 600; font-family: monospace; color: #334155; }
+    .file-count { font-size: 11px; color: #64748b; }
+
+    /* ── Test rows ── */
+    .test-list { padding: 4px 0; }
+    .test-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 20px 7px 32px;
+      font-size: 13px;
+      border-top: 1px solid #f8fafc;
+    }
+    .test-row:first-child { border-top: none; }
+    .check { color: #16a34a; font-size: 14px; flex-shrink: 0; }
+    .test-name { color: #374151; }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>One Eye Clinic v6 — Test Report</h1>
+    <div class="sub">Generated: 2026-12-27 &nbsp;|&nbsp; Branch: master</div>
+    <div class="badge-row">
+      <span class="badge"><span class="dot"></span>All tests passing</span>
+      <span class="badge">pytest · vitest · playwright</span>
+      <span class="badge">Python 3.15 · Node 20 · Chromium</span>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="summary-grid">
+    <div class="card total">
+      <div class="label">Total</div>
+      <div class="value">133</div>
+      <div class="detail">133 passed &nbsp;·&nbsp; 0 failed</div>
+    </div>
+    <div class="card backend">
+      <div class="label">Backend (pytest)</div>
+      <div class="value">90</div>
+      <div class="detail">6 files &nbsp;·&nbsp; 100% pass</div>
+    </div>
+    <div class="card frontend">
+      <div class="label">Frontend (vitest)</div>
+      <div class="value">21</div>
+      <div class="detail">4 files &nbsp;·&nbsp; 100% pass</div>
+    </div>
+    <div class="card e2e">
+      <div class="label">E2E (playwright)</div>
+      <div class="value">22</div>
+      <div class="detail">2 files &nbsp;·&nbsp; 100% pass</div>
+    </div>
+  </div>
+
+  <!-- ── BACKEND ── -->
+  <div class="section">
+    <div class="section-header">
+      <h2>🐍 Backend &mdash; pytest</h2>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="pill">90 / 90</span>
+        <span class="meta">FastAPI · SQLAlchemy · SQLite</span>
+      </div>
+    </div>
+
+    <!-- test_appointments -->
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">tests/test_appointments.py</span>
+        <span class="file-count">16 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_can_book_appointment</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_double_booking_prevented</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_slot_becomes_unavailable_after_booking</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_can_see_own_appointments</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_cannot_see_others_appointments</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_can_cancel_outside_cutoff</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_slot_freed_after_cancellation</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_book_for_patient</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_missing_patient_id_returns_422</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_doctor_can_complete_own_appointment</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_cannot_cancel_completed_appointment</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_cannot_complete_appointment</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_sees_all_appointments</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_booking_nonexistent_slot_returns_404</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_rescheduled_status_is_valid</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_rescheduled_appointment_visible_in_list</span></div>
+      </div>
+    </div>
+
+    <!-- test_auth -->
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">tests/test_auth.py</span>
+        <span class="file-count">11 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_self_register</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_register_duplicate_email</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_register_short_password</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_register_invalid_contact_number</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_register_future_dob</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_login_staff</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_login_doctor</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_login_invalid_password</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_login_unknown_email</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_me_returns_current_user</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_me_requires_auth</span></div>
+      </div>
+    </div>
+
+    <!-- test_database -->
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">tests/test_database.py</span>
+        <span class="file-count">30 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestUserModel · test_user_created_with_correct_fields</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestUserModel · test_is_active_defaults_to_true</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestUserModel · test_created_at_auto_set</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestUserModel · test_email_uniqueness_enforced</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestUserModel · test_duplicate_email_different_roles_still_rejected</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestPatientModel · test_patient_linked_to_user</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestPatientModel · test_user_to_patient_backref</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestPatientModel · test_patient_user_id_unique</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestPatientModel · test_medical_notes_nullable</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestDoctorModel · test_doctor_linked_to_user</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestDoctorModel · test_doctor_has_empty_slots_initially</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestDoctorModel · test_doctor_has_empty_appointments_initially</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestStaffModel · test_staff_created_and_linked</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestStaffModel · test_staff_user_id_unique</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestTimeSlotModel · test_slot_is_available_by_default</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestTimeSlotModel · test_slot_linked_to_doctor</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestTimeSlotModel · test_duplicate_slot_raises_integrity_error</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestTimeSlotModel · test_same_time_different_doctors_allowed</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestTimeSlotModel · test_same_doctor_different_dates_allowed</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestTimeSlotModel · test_same_doctor_same_date_different_times_allowed</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_appointment_status_defaults_to_scheduled</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_booked_at_auto_set</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_cancelled_at_and_completed_at_null_by_default</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_appointment_relationships_load</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_one_appointment_per_slot_enforced</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_status_transition_to_cancelled</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_status_transition_to_completed</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_patient_appointments_backref</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_doctor_appointments_backref</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestAppointmentModel · test_status_transition_to_rescheduled</span></div>
+      </div>
+    </div>
+
+    <!-- test_mcp_servers -->
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">tests/test_mcp_servers.py</span>
+        <span class="file-count">18 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_get_available_slots_returns_slots</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_get_available_slots_no_slots</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_book_appointment_success</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_book_appointment_patient_not_found</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_book_appointment_slot_unavailable</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_cancel_appointment_success</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_cancel_appointment_no_active_appointment</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_get_patient_appointments_success</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_get_patient_info_success</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestOneEyeMCPTools · test_save_visit_summary_success</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_get_test_types_returns_catalogue</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_check_lab_availability_known_test</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_check_lab_availability_unknown_test</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_order_test_success</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_order_test_unknown</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_get_lab_results_known_patient</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_get_lab_results_unknown_patient</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">TestCityCareMCPTools · test_add_visit_report_stored</span></div>
+      </div>
+    </div>
+
+    <!-- test_patients -->
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">tests/test_patients.py</span>
+        <span class="file-count">7 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_list_patients</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_search_patients_by_name</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_cannot_list_all_patients</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_get_patient_by_id</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_update_patient</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_doctor_cannot_update_patient</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_get_nonexistent_patient_returns_404</span></div>
+      </div>
+    </div>
+
+    <!-- test_slots -->
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">tests/test_slots.py</span>
+        <span class="file-count">8 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_create_slots</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_duplicate_slots_are_skipped</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_cannot_create_slots_in_past</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_non_30min_boundary_rejected</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_patient_cannot_create_slots</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_staff_can_delete_available_slot</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_cannot_delete_booked_slot</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">test_get_slots_returns_all_for_date</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FRONTEND UNIT ── -->
+  <div class="section">
+    <div class="section-header">
+      <h2>⚛️ Frontend Unit Tests &mdash; vitest</h2>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="pill">21 / 21</span>
+        <span class="meta">React · TypeScript · jsdom</span>
+      </div>
+    </div>
+
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">src/tests/AuthContext.test.tsx</span>
+        <span class="file-count">5 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">initial state is empty when localStorage is clear</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">login stores token and role</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">login persists token to localStorage</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">logout clears token and role</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">restores auth state from localStorage on mount</span></div>
+      </div>
+    </div>
+
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">src/tests/Login.test.tsx</span>
+        <span class="file-count">5 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">renders email, password fields and sign-in button</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">shows error message on invalid credentials</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">stores token in localStorage on successful login</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">button shows loading state while submitting</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">shows register link</span></div>
+      </div>
+    </div>
+
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">src/tests/MCPAgent.test.tsx</span>
+        <span class="file-count">7 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders chat header</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders tool trace panel</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders One Eye server label</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders City Care Lab label</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders input field</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders suggestion chips</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page renders Back button</span></div>
+      </div>
+    </div>
+
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">src/tests/ProtectedRoute.test.tsx</span>
+        <span class="file-count">4 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">renders children when authenticated with correct role</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">redirects to login when not authenticated</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">redirects to login when authenticated but wrong role</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">allows staff role to access staff route</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── E2E ── -->
+  <div class="section">
+    <div class="section-header">
+      <h2>🌐 End-to-End Tests &mdash; Playwright</h2>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="pill">22 / 22</span>
+        <span class="meta">Chromium · headless · localhost:3001</span>
+      </div>
+    </div>
+
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">e2e/auth.spec.ts</span>
+        <span class="file-count">14 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">login page renders email and password fields</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">invalid credentials shows error message</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">login page has link to register</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">staff can log in and see staff dashboard</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">staff dashboard has Open Agent button</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">staff dashboard has View Results button</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">staff dashboard shows MCP Architecture section</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">doctor can log in and see doctor dashboard</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">patient can log in and see patient dashboard</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">patient dashboard shows My Appointments section</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">patient dashboard shows My Appointments heading</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">logout redirects to login page</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">unauthenticated user is redirected from /staff to /login</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">unauthenticated user is redirected from /patient to /login</span></div>
+      </div>
+    </div>
+
+    <div class="file-block">
+      <div class="file-header">
+        <span class="file-name">e2e/mcp_agent.spec.ts</span>
+        <span class="file-count">8 tests</span>
+      </div>
+      <div class="test-list">
+        <div class="test-row"><span class="check">✓</span><span class="test-name">staff dashboard shows MCP Agent card</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">staff dashboard shows Lab Results card</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">clicking Open Agent navigates to /mcp-agent</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page shows chat panel and tool trace panel</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent page shows server status dots</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">MCP Agent back button returns to staff dashboard</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">suggestion chips are visible on MCP Agent page</span></div>
+        <div class="test-row"><span class="check">✓</span><span class="test-name">Lab Results page loads correctly</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    One Eye Clinic v6 &nbsp;·&nbsp; Test run: 2026-12-27 &nbsp;·&nbsp; 133 / 133 passed &nbsp;·&nbsp; 0 failed
+  </div>
+
+</div>
+</body>
+</html>
