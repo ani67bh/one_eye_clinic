@@ -224,3 +224,35 @@ KEY DIFFERENCES FROM V5
   ingest.py required                   No ingest.py needed
   Booking Assistant page               MCP Agent page + Lab Results page
   No live tool trace UI                Live MCP tool trace panel
+
+================================================================================
+WHAT V6 EXCLUDES (AND WHY)
+================================================================================
+
+  Feature               Present in    v6    Reason excluded
+  ────────────────────  ──────────    ───   ──────────────────────────────────
+  RAG (ChromaDB)        v3, v4, v5    ❌    get_patient_info MCP tool queries
+                                            SQLite directly — more precise than
+                                            semantic vector search for structured
+                                            clinic data. No ingest.py needed.
+
+  LangGraph             v4, v5        ❌    Replaced by LangGraph ReAct agent.
+  classify_intent                           ReAct reasons freely over all 10 MCP
+  booking agent                             tools — no explicit intent classifier
+                                            needed.
+
+  Patient Assistant     v4, v5        ❌    RAG-powered chat for policy/medical
+  (RAG chat)                                questions not carried forward. MCP
+                                            get_patient_info covers patient data.
+
+  Opik tracing          v5            ❌    LLMOps layer is v5-specific. Can be
+  + eval suite                              added to v6 by wrapping the ReAct
+                                            agent with trace_service.
+
+  Note: Each version is standalone in its own folder.
+  v3, v4, v5 still run independently — v6 is a new architectural direction,
+  not a replacement. All prior versions remain fully functional.
+
+  To add RAG back to v6, a search_knowledge MCP tool could wrap ChromaDB
+  and expose it as a skill — making retrieval-augmented generation itself
+  callable via the MCP protocol.
