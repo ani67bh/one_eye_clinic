@@ -21,7 +21,7 @@ class ChatResponse(BaseModel):
 @router.post("/chat", response_model=ChatResponse)
 def chat(
     payload: ChatRequest,
-    current_user: User = Depends(require_role("staff")),
+    current_user: User = Depends(get_current_user),  # staff + doctor allowed
 ):
     result = mcp_agent_service.chat(payload.message, payload.session_id)
     return ChatResponse(**result)
@@ -30,7 +30,7 @@ def chat(
 @router.get("/tools/{session_id}")
 def get_tools(
     session_id: str,
-    current_user: User = Depends(require_role("staff")),
+    current_user: User = Depends(get_current_user),
 ):
     return mcp_agent_service.get_tool_calls(session_id)
 
@@ -38,7 +38,7 @@ def get_tools(
 @router.delete("/session/{session_id}")
 def clear_session(
     session_id: str,
-    current_user: User = Depends(require_role("staff")),
+    current_user: User = Depends(get_current_user),
 ):
     mcp_agent_service.clear_session(session_id)
     return {"status": "cleared"}
