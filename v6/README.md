@@ -193,6 +193,71 @@ TEST THE MCP AGENT
   Watch the right panel — blue cards = One Eye server, green = City Care Lab.
 
 ================================================================================
+TEST RESULTS SUMMARY (manual — 2026-12-26)
+================================================================================
+
+  ✅ All tests passed
+
+  Auth & Navigation
+  ─────────────────────────────────────────────────────────
+  ✅  Staff login → Staff Dashboard
+  ✅  Doctor login → Doctor Dashboard
+  ✅  Patient login → Patient Dashboard
+  ✅  Logout works for all roles
+  ✅  Wrong password shows error
+
+  Staff — MCP Agent
+  ─────────────────────────────────────────────────────────
+  ✅  One Eye server (blue) visible in tool trace panel
+  ✅  City Care Lab server (green) visible in tool trace panel
+  ✅  Book appointment via MCP → confirmation reply
+  ✅  Show patient appointments → blue tool card
+  ✅  List lab tests → green tool card
+  ✅  Order lab test → green tool card + pending in patient dashboard
+  ✅  Get lab results → green tool card
+  ✅  Multi-server: book + order lab in one message → blue + green cards
+  ✅  Chat persists after navigating away and back
+  ✅  Suggestion chips visible above input
+  ✅  Right panel auto-scrolls to latest tool call
+
+  Staff — Dashboard
+  ─────────────────────────────────────────────────────────
+  ✅  Recent appointments shown with doctor name, date, status
+  ✅  Visit summary shown inside appointment card
+  ✅  Lab Results page — results display with line gaps between entries
+
+  Doctor Dashboard
+  ─────────────────────────────────────────────────────────
+  ✅  Appointments listed with status colours
+  ✅  Mark Complete works
+  ✅  View Medical Record shows patient notes
+  ✅  Write Summary → saves to clinic DB + syncs to City Care Lab
+  ✅  Date filter works
+
+  Patient Dashboard
+  ─────────────────────────────────────────────────────────
+  ✅  Medical record shown at top
+  ✅  Lab results auto-fetched from City Care Lab with line gaps
+  ✅  Doctor visit summary appears in patient lab results
+  ✅  Appointments listed with status colours
+  ✅  Cancel appointment works
+
+  Cross-Role & Persistence
+  ─────────────────────────────────────────────────────────
+  ✅  Staff books → doctor sees appointment
+  ✅  Doctor writes summary → staff sees it in dashboard
+  ✅  Doctor writes summary → patient sees it in lab results
+  ✅  City Care Lab data persists across subprocess calls (JSON file)
+
+  MCP Tool Trace Panel
+  ─────────────────────────────────────────────────────────
+  ✅  Blue cards for One Eye Clinic tools
+  ✅  Green cards for City Care Lab tools
+  ✅  Tool name + args visible
+  ✅  Result preview shown after tool completes
+  ✅  Both server dots in status bar
+
+================================================================================
 PORTS
 ================================================================================
 
