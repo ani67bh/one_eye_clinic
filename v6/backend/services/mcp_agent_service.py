@@ -53,6 +53,20 @@ async def _run_agent(message: str, session_id: str) -> dict:
     client = MultiServerMCPClient(server_params)
     tools = await client.get_tools()
 
+    from datetime import date as _date, timedelta as _td
+    from langchain_core.messages import SystemMessage
+    today    = _date.today()
+    tomorrow = today + _td(days=1)
+
+    system_prompt = (
+        f"You are a clinic assistant for One Eye Clinic. "
+        f"Today's date is {today.isoformat()}. Tomorrow is {tomorrow.isoformat()}. "
+        f"Always resolve relative dates like 'today', 'tomorrow', 'next Monday' to YYYY-MM-DD before calling tools. "
+        f"Time slots are in HH:MM 24h format (e.g. '10:00', '14:00'). "
+        f"Convert '2 pm' → '14:00', '10 am' → '10:00'. "
+        f"After completing any action, always summarise what was done in a friendly message."
+    )
+
     llm = ChatGoogleGenerativeAI(
         model="gemini-3.5-flash-lite",
         google_api_key=os.getenv("GOOGLE_API_KEY"),
@@ -61,8 +75,8 @@ async def _run_agent(message: str, session_id: str) -> dict:
 
     agent = create_react_agent(llm, tools)
 
-    # Build message history for context
-    lc_messages = []
+    # Build message history with system prompt
+    lc_messages = [SystemMessage(content=system_prompt)]
     for m in history[-6:]:
         if m["role"] == "user":
             lc_messages.append(HumanMessage(content=m["text"]))
