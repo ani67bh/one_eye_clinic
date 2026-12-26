@@ -43,63 +43,62 @@ async def _run_agent(message: str, session_id: str) -> dict:
 
     server_params = _get_server_params()
 
-    async with MultiServerMCPClient(server_params) as client:
-        tools = client.get_tools()
+    client = MultiServerMCPClient(server_params)
+    tools = await client.get_tools()
 
-        llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash",
-            google_api_key=os.getenv("GOOGLE_API_KEY"),
-            temperature=0,
-        )
+    llm = ChatGoogleGenerativeAI(
+        model="gemini-2.0-flash",
+        google_api_key=os.getenv("GOOGLE_API_KEY"),
+        temperature=0,
+    )
 
-        agent = create_react_agent(llm, tools)
+    agent = create_react_agent(llm, tools)
 
-        # Build message history for context
-        lc_messages = []
-        for m in history[-6:]:
-            if m["role"] == "user":
-                lc_messages.append(HumanMessage(content=m["text"]))
+    # Build message history for context
+    lc_messages = []
+    for m in history[-6:]:
+        if m["role"] == "user":
+            lc_messages.append(HumanMessage(content=m["text"]))
+        else:
+            lc_messages.append(AIMessage(content=m["text"]))
+    lc_messages.append(HumanMessage(content=message))
+
+    result = await agent.ainvoke({"messages": lc_messages})
+
+    # Extract final reply
+    reply = ""
+    new_tool_calls = []
+    for msg in result["messages"]:
+        if hasattr(msg, "tool_calls") and msg.tool_calls:
+            for tc in msg.tool_calls:
+                new_tool_calls.append({
+                    "server":  _resolve_server(tc["name"], tools),
+                    "tool":    tc["name"],
+                    "args":    tc["args"],
+                    "result":  None,
+                })
+        elif hasattr(msg, "content") and isinstance(msg.content, str) and msg.content:
+            if hasattr(msg, "name") and msg.name:
+                for tc in reversed(new_tool_calls):
+                    if tc["tool"] == msg.name and tc["result"] is None:
+                        tc["result"] = msg.content
+                        break
             else:
-                lc_messages.append(AIMessage(content=m["text"]))
-        lc_messages.append(HumanMessage(content=message))
+                reply = msg.content
 
-        result = await agent.ainvoke({"messages": lc_messages})
+    # Update history
+    history.append({"role": "user", "text": message})
+    if reply:
+        history.append({"role": "assistant", "text": reply})
+    _history[session_id] = history
 
-        # Extract final reply
-        reply = ""
-        new_tool_calls = []
-        for msg in result["messages"]:
-            if hasattr(msg, "tool_calls") and msg.tool_calls:
-                for tc in msg.tool_calls:
-                    new_tool_calls.append({
-                        "server":  _resolve_server(tc["name"], tools),
-                        "tool":    tc["name"],
-                        "args":    tc["args"],
-                        "result":  None,
-                    })
-            elif hasattr(msg, "content") and isinstance(msg.content, str) and msg.content:
-                # Tool result messages
-                if hasattr(msg, "name") and msg.name:
-                    for tc in reversed(new_tool_calls):
-                        if tc["tool"] == msg.name and tc["result"] is None:
-                            tc["result"] = msg.content
-                            break
-                else:
-                    reply = msg.content
+    tool_log.extend(new_tool_calls)
+    _tool_calls[session_id] = tool_log[-50:]
 
-        # Update history
-        history.append({"role": "user", "text": message})
-        if reply:
-            history.append({"role": "assistant", "text": reply})
-        _history[session_id] = history
-
-        tool_log.extend(new_tool_calls)
-        _tool_calls[session_id] = tool_log[-50:]  # keep last 50
-
-        return {
-            "reply":      reply,
-            "tool_calls": new_tool_calls,
-        }
+    return {
+        "reply":      reply,
+        "tool_calls": new_tool_calls,
+    }
 
 
 def _resolve_server(tool_name: str, tools) -> str:
