@@ -12,6 +12,14 @@ interface Appointment {
   ai_summary: string | null
 }
 
+interface Patient {
+  id: number
+  full_name: string
+  date_of_birth: string
+  contact_number: string
+  medical_notes: string | null
+}
+
 const STATUS_COLOR: Record<string, string> = {
   scheduled:   '#2563eb',
   rescheduled: '#d97706',
@@ -24,6 +32,7 @@ export default function DoctorDashboard() {
   const navigate = useNavigate()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [filterDate, setFilterDate] = useState('')
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
 
   function fetchAppointments(date?: string) {
     const params = date ? { date } : {}
@@ -35,6 +44,11 @@ export default function DoctorDashboard() {
   async function markComplete(id: number) {
     await api.put(`/appointments/${id}/complete`)
     fetchAppointments(filterDate || undefined)
+  }
+
+  async function viewPatient(patientId: number) {
+    const { data } = await api.get(`/patients/${patientId}`)
+    setSelectedPatient(data)
   }
 
   return (
@@ -89,9 +103,36 @@ export default function DoctorDashboard() {
                 {a.ai_summary}
               </div>
             )}
+            <button onClick={() => viewPatient(a.patient.id)}
+              style={{ marginTop: 8, fontSize: 12, padding: '3px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 4, cursor: 'pointer', color: '#2563eb' }}>
+              View Medical Record
+            </button>
           </div>
         ))
       }
+
+      {/* Patient medical record panel */}
+      {selectedPatient && (
+        <div style={{ marginTop: 24, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <h3 style={{ margin: 0, fontSize: 16 }}>📋 {selectedPatient.full_name}</h3>
+            <button onClick={() => setSelectedPatient(null)}
+              style={{ fontSize: 12, padding: '3px 10px', border: '1px solid #e2e8f0', borderRadius: 4, cursor: 'pointer', background: '#f8fafc' }}>
+              Close
+            </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 20px', fontSize: 13, marginBottom: 14 }}>
+            <div><span style={{ color: '#64748b' }}>Date of Birth:</span> {selectedPatient.date_of_birth}</div>
+            <div><span style={{ color: '#64748b' }}>Contact:</span> {selectedPatient.contact_number}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Medical Notes</div>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.7, color: '#1e293b', whiteSpace: 'pre-wrap', minHeight: 60 }}>
+              {selectedPatient.medical_notes || 'No medical notes recorded.'}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -9,6 +9,23 @@ from schemas.patient import PatientDetail, PatientUpdate
 router = APIRouter()
 
 
+@router.get("/me")
+def get_my_profile(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    patient = db.query(Patient).filter_by(user_id=current_user.id).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient profile not found.")
+    return {
+        "id": patient.id,
+        "full_name": patient.full_name,
+        "date_of_birth": str(patient.date_of_birth),
+        "contact_number": patient.contact_number,
+        "medical_notes": patient.medical_notes,
+    }
+
+
 @router.get("", response_model=list[PatientDetail])
 def list_patients(
     name: str | None = Query(None),
