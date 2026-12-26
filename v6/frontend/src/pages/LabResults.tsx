@@ -76,9 +76,27 @@ export default function LabResults() {
           <strong style={{ fontSize: 12, textTransform: 'uppercase', color: '#166534', letterSpacing: '0.05em', display: 'block', marginBottom: 10 }}>
             Results from City Care Lab
           </strong>
-          <pre style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: '#14532d', whiteSpace: 'pre-wrap', fontFamily: 'system-ui, sans-serif' }}>
-            {result}
-          </pre>
+          {(() => {
+            const isBulletList = result.trim().startsWith('*') || result.trim().startsWith('-')
+            const blocks = isBulletList
+              ? result.split(/\n(?=\s*[\*\-])/).map(s => s.replace(/^\s*[\*\-]\s*/, '').trim()).filter(s => s.length > 0)
+              : result.split(/\n(?=\s*[✅⚠️])|(?:\n\n+)/).map(s => s.trim()).filter(s => s.length > 0)
+            return blocks.map((block, i) => (
+              <div key={i} style={{
+                padding: '10px 14px',
+                background: '#fff',
+                border: '1px solid #bbf7d0',
+                borderRadius: 6,
+                fontSize: 13,
+                lineHeight: 1.8,
+                color: '#14532d',
+                fontFamily: 'system-ui, sans-serif',
+                marginBottom: i < blocks.length - 1 ? 10 : 0,
+              }}
+                dangerouslySetInnerHTML={{ __html: block.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }}
+              />
+            ))
+          })()}
         </div>
       )}
     </div>
