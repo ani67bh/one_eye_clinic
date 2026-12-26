@@ -33,6 +33,9 @@ export default function DoctorDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [filterDate, setFilterDate] = useState('')
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
+  const [summaryAppt, setSummaryAppt] = useState<Appointment | null>(null)
+  const [summaryText, setSummaryText] = useState('')
+  const [savingText, setSavingText] = useState('')
 
   function fetchAppointments(date?: string) {
     const params = date ? { date } : {}
@@ -49,6 +52,24 @@ export default function DoctorDashboard() {
   async function viewPatient(patientId: number) {
     const { data } = await api.get(`/patients/${patientId}`)
     setSelectedPatient(data)
+  }
+
+  async function saveVisitSummary() {
+    if (!summaryAppt || !summaryText.trim()) return
+    setSavingText('Saving…')
+    try {
+      await api.post('/agent/chat', {
+        message: `Save visit summary for appointment ${summaryAppt.id} for patient ${summaryAppt.patient.full_name}: "${summaryText}" — also add this as a visit report in City Care Lab`,
+        session_id: `visit-summary-${summaryAppt.id}`,
+      })
+      fetchAppointments(filterDate || undefined)
+      setSummaryAppt(null)
+      setSummaryText('')
+      setSavingText('✅ Saved and synced to City Care Lab')
+      setTimeout(() => setSavingText(''), 3000)
+    } catch {
+      setSavingText('❌ Failed to save')
+    }
   }
 
   return (
@@ -103,13 +124,48 @@ export default function DoctorDashboard() {
                 {a.ai_summary}
               </div>
             )}
-            <button onClick={() => viewPatient(a.patient.id)}
-              style={{ marginTop: 8, fontSize: 12, padding: '3px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 4, cursor: 'pointer', color: '#2563eb' }}>
-              View Medical Record
-            </button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <button onClick={() => viewPatient(a.patient.id)}
+                style={{ fontSize: 12, padding: '3px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 4, cursor: 'pointer', color: '#2563eb' }}>
+                View Medical Record
+              </button>
+              <button onClick={() => { setSummaryAppt(a); setSummaryText(a.ai_summary || '') }}
+                style={{ fontSize: 12, padding: '3px 10px', background: '#fefce8', border: '1px solid #fde68a', borderRadius: 4, cursor: 'pointer', color: '#92400e' }}>
+                {a.ai_summary ? 'Edit Summary' : 'Write Summary'}
+              </button>
+            </div>
           </div>
         ))
       }
+
+      {/* Visit summary form */}
+      {summaryAppt && (
+        <div style={{ marginTop: 20, background: '#fefce8', border: '1px solid #fde68a', borderRadius: 10, padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <strong style={{ fontSize: 14, color: '#92400e' }}>
+              📝 Visit Summary — {summaryAppt.patient.full_name} ({summaryAppt.slot_date} {summaryAppt.start_time})
+            </strong>
+            <button onClick={() => setSummaryAppt(null)}
+              style={{ fontSize: 12, padding: '3px 10px', border: '1px solid #fde68a', borderRadius: 4, cursor: 'pointer', background: '#fff' }}>
+              Cancel
+            </button>
+          </div>
+          <textarea
+            value={summaryText}
+            onChange={e => setSummaryText(e.target.value)}
+            rows={6}
+            placeholder="Write visit summary here — diagnosis, prescription, follow-up notes…"
+            style={{ width: '100%', fontSize: 13, lineHeight: 1.7, padding: 10, borderRadius: 6, border: '1px solid #fde68a', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif' }}
+          />
+          <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
+            <button onClick={saveVisitSummary} disabled={!summaryText.trim() || savingText === 'Saving…'}
+              style={{ padding: '7px 20px', background: '#d97706', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+              Save & Sync to City Care Lab
+            </button>
+            {savingText && <span style={{ fontSize: 13, color: savingText.startsWith('✅') ? '#16a34a' : '#dc2626' }}>{savingText}</span>}
+          </div>
+        </div>
+      )}
 
       {/* Patient medical record panel */}
       {selectedPatient && (

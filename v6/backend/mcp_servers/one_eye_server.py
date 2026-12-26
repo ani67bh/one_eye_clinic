@@ -250,5 +250,36 @@ def get_patient_info(patient_name: str) -> str:
         db.close()
 
 
+# ── Skill: save_visit_summary ─────────────────────────────────────────────────
+
+@mcp.tool()
+def save_visit_summary(appointment_id: int, summary: str) -> str:
+    """
+    Save a doctor's visit summary for an appointment.
+
+    Args:
+        appointment_id: The appointment ID to attach the summary to
+        summary:        The visit summary text written by the doctor
+
+    Returns:
+        Confirmation with patient name and appointment details.
+    """
+    db = _db()
+    try:
+        appt = db.get(Appointment, appointment_id)
+        if not appt:
+            return f"Appointment {appointment_id} not found."
+        appt.ai_summary = summary
+        db.commit()
+        patient = db.get(Patient, appt.patient_id)
+        slot    = db.get(TimeSlot, appt.timeslot_id)
+        return (
+            f"✅ Visit summary saved for {patient.full_name if patient else 'patient'} "
+            f"(appointment {appointment_id}, {slot.slot_date if slot else 'N/A'})."
+        )
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

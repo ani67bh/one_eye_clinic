@@ -146,9 +146,11 @@ async def _run_agent(message: str, session_id: str) -> dict:
 _ONE_EYE_TOOLS = {
     "get_available_slots", "book_appointment", "cancel_appointment",
     "reschedule_appointment", "get_patient_appointments", "get_patient_info",
+    "save_visit_summary",
 }
 _CITY_CARE_TOOLS = {
     "get_test_types", "check_lab_availability", "order_test", "get_lab_results",
+    "add_visit_report",
 }
 
 def _resolve_server(tool_name: str, tools=None) -> str:

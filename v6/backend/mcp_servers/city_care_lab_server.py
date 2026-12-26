@@ -218,5 +218,34 @@ def get_lab_results(patient_name: str, test_name: str = "") -> str:
     return "\n".join(lines)
 
 
+# ── Skill: add_visit_report ───────────────────────────────────────────────────
+
+@mcp.tool()
+def add_visit_report(patient_name: str, summary: str, appointment_id: int) -> str:
+    """
+    Store a doctor's visit summary as a report in City Care Lab for a patient.
+    Called after a doctor saves a visit summary so it appears in lab/report queries.
+
+    Args:
+        patient_name:   Patient's full name
+        summary:        Visit summary text written by the doctor
+        appointment_id: Appointment ID for reference
+
+    Returns:
+        Confirmation that the report was stored.
+    """
+    from datetime import datetime, timezone
+    key = f"{patient_name}|Visit Summary (Appt #{appointment_id})"
+    _RESULTS[key] = {
+        "value":     summary,
+        "status":    "Doctor Report",
+        "reference": f"Recorded {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC",
+    }
+    return (
+        f"✅ Visit report stored in City Care Lab for {patient_name} "
+        f"(Appointment #{appointment_id})."
+    )
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
