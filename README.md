@@ -381,6 +381,197 @@ cd v6/frontend && npx playwright test                           # e2e
 
 ---
 
+---
+
+## CI/CD — GitHub Actions
+
+Two workflow files live in `.github/workflows/` and run automatically on every push or pull request to `master` that touches `v6/` code.
+
+### Workflow overview
+
+| File | Trigger path | Jobs |
+|---|---|---|
+| `backend-tests.yml` | `v6/backend/**` | `test` — pytest |
+| `frontend-tests.yml` | `v6/frontend/**` | `unit` (Vitest), `e2e` (Playwright) |
+
+### Backend workflow (`backend-tests.yml`)
+
+1. Checks out the repo and sets up **Python 3.11** with pip cache keyed to `requirements.txt`.
+2. Installs app dependencies + `pytest pytest-asyncio httpx pytest-html`.
+3. Runs `pytest tests/ --junitxml=test-results/junit.xml --html=test-results/report.html`.
+4. Publishes a **Check** annotation on the commit via `dorny/test-reporter@v1` (requires `checks: write` permission).
+5. Uploads `report.html` + `junit.xml` as a downloadable **artifact** (kept 14 days).
+
+### Frontend workflow (`frontend-tests.yml`) — two parallel jobs
+
+**Job 1 — Vitest unit tests**
+1. Sets up **Node 20** with npm cache.
+2. `npm ci` → `npm test` (Vitest runs in CI mode, outputs `test-results/junit.xml`).
+3. Publishes Check + uploads `test_report.html` artifact.
+
+**Job 2 — Playwright E2E tests**
+1. Sets up both Python 3.11 (backend) and Node 20 (frontend).
+2. Seeds a minimal SQLite E2E database inline (staff + doctor + patient1) using `JWT_SECRET_KEY` from GitHub Secrets.
+3. Starts the backend (`uvicorn` on port 8001) and waits for it to be healthy via a `curl` poll loop.
+4. Installs Playwright + Chromium (`npx playwright install --with-deps chromium`).
+5. Starts the Vite dev server on port 3001, waits for it, then runs `npx playwright test`.
+6. Publishes Check; uploads Playwright HTML report + screenshots **only on failure** (14-day retention).
+
+### GitHub Secret required
+
+| Secret | Used by |
+|---|---|
+| `JWT_SECRET_KEY` | Backend startup + E2E database seed |
+
+`GOOGLE_API_KEY` is **not** required for CI — the test suite mocks all LLM calls.
+
+---
+
+## Docker — Containerising v6
+
+Both `Dockerfile`s live alongside their respective apps in `v6/backend/` and `v6/frontend/`.
+
+### Backend Dockerfile (`v6/backend/Dockerfile`)
+
+- Base image: `python:3.11-slim` (~50 MB vs ~350 MB for the full image).
+- Creates a non-root `appuser` — containers run as root by default, which is a security risk.
+- Dependencies are copied and installed **before** source code so Docker can cache the pip layer; a code-only change skips re-installing packages.
+- Secrets (`JWT_SECRET_KEY`, `GOOGLE_API_KEY`) are **not** baked in — inject them at runtime with `-e` or Kubernetes Secrets.
+- `DATABASE_URL` defaults to `sqlite:///./clinic.db`; override with `-e DATABASE_URL=postgresql://...` for a persistent external DB.
+- Uses exec-form `CMD` so `SIGTERM` goes directly to uvicorn (graceful shutdown).
+
+```bash
+# Build
+docker build -t one-eye-clinic-backend:v6 v6/backend
+
+# Run (dev — SQLite persisted on host)
+docker run -p 8001:8001 \
+  -e JWT_SECRET_KEY=changeme \
+  -e GOOGLE_API_KEY=your-key \
+  -v "$(pwd)/v6/backend/clinic.db:/app/clinic.db" \
+  one-eye-clinic-backend:v6
+
+# Seed the database (first run)
+docker exec -it <container-id> python seed.py
+```
+
+### Frontend Dockerfile (`v6/frontend/Dockerfile`) — multi-stage build
+
+**Stage 1 — Build** (`node:20-slim`):
+- `npm ci` layer is cached separately from source changes.
+- `VITE_API_BASE_URL` is a build-time `ARG` — Vite replaces `import.meta.env.VITE_API_BASE_URL` with the literal string at compile time (no runtime substitution).
+- Output: `/app/dist` — plain HTML + CSS + JS.
+
+**Stage 2 — Serve** (`nginx:alpine`):
+- Copies only `/app/dist` from Stage 1 — final image has no Node.js, no source, no `node_modules` (~25 MB).
+- Custom `nginx.conf` adds `try_files` for SPA client-side routing (without it, refreshing any sub-route returns a 404).
+
+```bash
+# Build — point the API at the backend's NodePort for Kubernetes use
+docker build \
+  --build-arg VITE_API_BASE_URL=http://localhost:30001 \
+  -t one-eye-clinic-frontend:v6 v6/frontend
+
+# Run standalone (dev)
+docker build -t one-eye-clinic-frontend:v6 v6/frontend   # defaults to localhost:8001
+docker run -p 3001:80 one-eye-clinic-frontend:v6
+# Open http://localhost:3001
+```
+
+---
+
+## Kubernetes — Deploying v6 Locally
+
+Manifests live in `k8s/`. Four files cover both services end-to-end.
+
+### File overview
+
+| File | Kind | Name | Exposes |
+|---|---|---|---|
+| `k8s/deployment.yaml` | Deployment | `one-eye-backend` | — |
+| `k8s/service.yaml` | Service (NodePort) | `one-eye-backend-svc` | `localhost:30001` |
+| `k8s/frontend-deployment.yaml` | Deployment | `one-eye-frontend` | — |
+| `k8s/frontend-service.yaml` | Service (NodePort) | `one-eye-frontend-svc` | `localhost:30002` |
+
+### Architecture
+
+```
+Browser (Mac)
+  │
+  ├── http://localhost:30002 ──► NodePort 30002 ──► Pod: nginx (frontend)
+  │                                                  Serves compiled React SPA
+  │
+  └── http://localhost:30001 ──► NodePort 30001 ──► Pod: uvicorn (backend)
+                                                     FastAPI + SQLite
+```
+
+The React app is compiled with `VITE_API_BASE_URL=http://localhost:30001`, so all API calls go from the user's browser directly to the backend NodePort — no in-cluster proxy needed.
+
+### Key design decisions
+
+**Backend Deployment (`k8s/deployment.yaml`)**
+- `replicas: 1` — SQLite is file-based; two pods writing to the same file would corrupt it. Scale to multiple replicas only after switching to PostgreSQL + a PersistentVolumeClaim.
+- `imagePullPolicy: Never` — uses the locally-built Docker image; no registry required for local dev.
+- Secrets (`JWT_SECRET_KEY`, `GOOGLE_API_KEY`) are injected via a Kubernetes `Secret` object — never committed to this file.
+- Readiness probe on `GET /` port 8001 — Kubernetes holds traffic until the app is healthy.
+- Liveness probe restarts the pod after 3 consecutive failures (every 20 s, starting at 15 s).
+- Resource limits: `100m–500m` CPU, `256–512 Mi` memory.
+
+**Frontend Deployment (`k8s/frontend-deployment.yaml`)**
+- Serves the pre-built static files via nginx — no Node.js at runtime.
+- Readiness + liveness probes on `GET /` port 80.
+- Resource limits: `50m–100m` CPU, `64–128 Mi` memory (static files are very cheap).
+
+### Full deploy walkthrough
+
+```bash
+# 1. Build the Docker images (must be done before applying manifests)
+docker build -t one-eye-clinic-backend:v6 v6/backend
+docker build \
+  --build-arg VITE_API_BASE_URL=http://localhost:30001 \
+  -t one-eye-clinic-frontend:v6 v6/frontend
+
+# 2. Create the Kubernetes Secret (once per cluster)
+kubectl create secret generic one-eye-backend-secrets \
+  --from-literal=JWT_SECRET_KEY=your-secret-key \
+  --from-literal=GOOGLE_API_KEY=your-google-api-key
+
+# 3. Apply all four manifests
+kubectl apply -f k8s/
+
+# 4. Watch pods come up
+kubectl get pods -w
+
+# 5. Seed the database (first run)
+kubectl exec -it deploy/one-eye-backend -- python seed.py
+
+# 6. Open the app
+# Frontend: http://localhost:30002
+# Backend API docs: http://localhost:30001/docs
+```
+
+### Useful kubectl commands
+
+```bash
+# Check status
+kubectl get pods
+kubectl get services
+
+# View logs
+kubectl logs deploy/one-eye-backend
+kubectl logs deploy/one-eye-frontend
+
+# Restart a deployment (e.g. after rebuilding the image)
+kubectl rollout restart deploy/one-eye-backend
+kubectl rollout restart deploy/one-eye-frontend
+
+# Tear everything down
+kubectl delete -f k8s/
+kubectl delete secret one-eye-backend-secrets
+```
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -400,6 +591,9 @@ cd v6/frontend && npx playwright test                           # e2e
 | MCP | Anthropic MCP Python SDK — server + client (stdio transport) — v6 |
 | MCP Adapters | langchain-mcp-adapters (MultiServerMCPClient) — v6 |
 | Testing | Pytest, Vitest, Playwright |
+| CI/CD | GitHub Actions (backend-tests, frontend-tests workflows) |
+| Containerisation | Docker (multi-stage build for frontend, non-root image for backend) |
+| Orchestration | Kubernetes (Deployments + NodePort Services, local via Docker Desktop) |
 
 ---
 
