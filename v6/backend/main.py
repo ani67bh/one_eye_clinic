@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-# CI/CD trigger
+# CI/CD trigger for backend
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
