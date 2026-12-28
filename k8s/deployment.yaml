@@ -1,0 +1,99 @@
+# ── What is a Deployment? ─────────────────────────────────────────────────────
+# A Deployment tells Kubernetes: "keep N copies of this container running,
+# and restart them if they crash." It manages a set of identical Pods.
+# Pods are the smallest unit in Kubernetes — each Pod is one running instance
+# of your container(s).
+#
+# SQLite note: replicas is set to 1. SQLite is a file-based database; two pods
+# writing to the same file at the same time would corrupt it. For multiple
+# replicas you'd switch to PostgreSQL and a PersistentVolumeClaim.
+# Data inside the pod also resets on restart — run `kubectl exec` to seed
+# after the pod is Running (see commands below).
+
+apiVersion: apps/v1       # The API group + version this resource belongs to
+kind: Deployment          # The type of Kubernetes object
+metadata:
+  name: one-eye-backend   # Name used by kubectl to refer to this Deployment
+  labels:
+    app: one-eye-backend  # Arbitrary key/value tags — used for grouping/filtering
+
+spec:
+  replicas: 1             # How many identical Pods to run simultaneously
+
+  selector:
+    matchLabels:
+      app: one-eye-backend  # The Deployment manages Pods whose labels match this
+
+  template:               # Blueprint for each Pod the Deployment creates
+    metadata:
+      labels:
+        app: one-eye-backend  # Must match selector.matchLabels above
+
+    spec:
+      containers:
+        - name: backend                        # Name of the container inside the Pod
+          image: one-eye-clinic-backend:v6     # Docker image to use
+          imagePullPolicy: Never               # Don't try to pull from a registry —
+                                               # use the locally-built image only.
+                                               # Required when using local images with
+                                               # docker-desktop.
+
+          ports:
+            - containerPort: 8001              # The port uvicorn listens on inside
+                                               # the container. Purely informational —
+                                               # doesn't publish it; the Service does that.
+
+          # ── Environment variables ──────────────────────────────────────────
+          env:
+            # Secrets are injected at runtime from the Kubernetes Secret object.
+            # The Secret is created with kubectl (see commands) — the value is
+            # never stored in this file or committed to git.
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: one-eye-backend-secrets  # Name of the Secret object
+                  key: JWT_SECRET_KEY             # Key inside that Secret
+
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: one-eye-backend-secrets
+                  key: GOOGLE_API_KEY
+
+            # Non-secret config can go directly here.
+            # SQLite path is relative to WORKDIR (/app) inside the container.
+            - name: DATABASE_URL
+              value: "sqlite:///./clinic.db"
+
+          # ── Readiness probe ────────────────────────────────────────────────
+          # Kubernetes won't send traffic to a Pod until its readiness probe
+          # succeeds. This prevents requests from reaching a Pod that is still
+          # starting up or in a bad state.
+          readinessProbe:
+            httpGet:
+              path: /       # The root endpoint that returns {"version":"v6",...}
+              port: 8001
+            initialDelaySeconds: 5   # Wait 5s after container start before first check
+            periodSeconds: 10        # Check every 10s
+
+          # ── Liveness probe ─────────────────────────────────────────────────
+          # If the liveness probe fails, Kubernetes kills and restarts the Pod.
+          # Catches situations where the app is running but stuck/deadlocked.
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8001
+            initialDelaySeconds: 15  # Give the app more time before liveness kicks in
+            periodSeconds: 20        # Check every 20s
+            failureThreshold: 3      # Restart after 3 consecutive failures
+
+          # ── Resource limits ────────────────────────────────────────────────
+          # requests: the minimum guaranteed resources for scheduling.
+          # limits:   the hard ceiling — the container is killed if it exceeds these.
+          resources:
+            requests:
+              cpu: "100m"      # 100 millicores = 0.1 CPU core
+              memory: "256Mi"
+            limits:
+              cpu: "500m"      # 0.5 CPU core
+              memory: "512Mi"

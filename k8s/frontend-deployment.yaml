@@ -1,0 +1,56 @@
+# Frontend Deployment — nginx serving the compiled React SPA.
+# The VITE_API_BASE_URL was baked into the JS at docker build time
+# (http://localhost:30001), so the browser calls the backend via
+# the backend's NodePort — no env vars needed here at runtime.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: one-eye-frontend
+  labels:
+    app: one-eye-frontend
+spec:
+  replicas: 1       # Static file serving scales easily, but 1 is fine locally
+
+  selector:
+    matchLabels:
+      app: one-eye-frontend
+
+  template:
+    metadata:
+      labels:
+        app: one-eye-frontend
+
+    spec:
+      containers:
+        - name: frontend
+          image: one-eye-clinic-frontend:v6
+          imagePullPolicy: Never    # Use the locally-built image
+          ports:
+            - containerPort: 80     # nginx listens on port 80
+
+          # Readiness probe: don't send traffic until nginx is up and serving
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          # Liveness probe: restart the pod if nginx stops responding
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+
+          # nginx + static files uses very little memory
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"

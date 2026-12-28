@@ -30,4 +30,4 @@ app.include_router(agent.router,        prefix="/agent",         tags=["agent"])
 
 @app.get("/")
 def root():
-    return {"version": "v6", "description": "One Eye Clinic MCP Agent API"}
+    return {"version": "v6", "description": "One Eye Clinic MCP Agent API - UPDATED"}

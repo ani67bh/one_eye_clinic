@@ -1,0 +1,20 @@
+# Frontend Service — exposes nginx on NodePort 30002.
+# Open http://localhost:30002 in your browser to reach the React app.
+# The React app then calls the backend directly at http://localhost:30001
+# (the backend's NodePort) — both calls go Mac browser → host → cluster.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: one-eye-frontend-svc
+
+spec:
+  type: NodePort
+  selector:
+    app: one-eye-frontend   # Routes to pods with this label
+
+  ports:
+    - protocol: TCP
+      port: 80              # Service port inside the cluster
+      targetPort: 80        # nginx port on the pod
+      nodePort: 30002       # Host port — your browser hits localhost:30002
