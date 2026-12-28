@@ -32,19 +32,23 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Install test dependencies
-        run: pip install pytest pytest-asyncio httpx
+        run: pip install pytest pytest-asyncio httpx pytest-html
 
       - name: Run pytest
         run: |
           pytest tests/ \
             --tb=short \
             -v \
-            --junitxml=test-results/junit.xml
+            --junitxml=test-results/junit.xml \
+            --html=test-results/report.html \
+            --self-contained-html
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: backend-test-results
-          path: v6/backend/test-results/junit.xml
+          name: backend-test-report
+          path: |
+            v6/backend/test-results/report.html
+            v6/backend/test-results/junit.xml
           retention-days: 14
