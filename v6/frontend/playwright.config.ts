@@ -7,6 +7,7 @@ export default defineConfig({
   reporter: [
     ['json', { outputFile: 'e2e/playwright-results.json' }],
     ['html', { outputFolder: 'e2e/playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'e2e/junit.xml' }],
   ],
   use: {
     baseURL: 'http://localhost:3001',

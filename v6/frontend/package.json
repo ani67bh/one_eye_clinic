@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest run --reporter=verbose --reporter=html --outputFile.html=test_report.html"
+    "test": "vitest run --reporter=verbose --reporter=html --reporter=junit --outputFile.html=test_report.html --outputFile.junit=test-results/junit.xml"
   },
   "dependencies": {
     "axios": "^1.7.9",
