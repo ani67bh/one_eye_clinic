@@ -1,0 +1,30 @@
+# Dependencies — reinstalled inside the image by npm ci
+node_modules/
+
+# Built output — rebuilt inside the image by npm run build
+dist/
+
+# Vite cache
+.vite/
+
+# Test artifacts
+test-results/
+e2e/playwright-report/
+e2e/playwright-results.json
+e2e/junit.xml
+test_report.html
+
+# Source maps (optional — remove if you want them in the image for debugging)
+*.map
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# Env files — never copy secrets into images
+.env
+*.env

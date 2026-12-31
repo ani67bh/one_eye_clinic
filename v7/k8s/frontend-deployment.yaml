@@ -1,0 +1,53 @@
+# Frontend Deployment — nginx serving the compiled React SPA.
+# VITE_API_BASE_URL is baked in at docker build time (http://localhost:30001).
+# No changes from v6 — the frontend is stateless and unaffected by the DB swap.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: one-eye-frontend
+  labels:
+    app: one-eye-frontend
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: one-eye-frontend
+
+  template:
+    metadata:
+      labels:
+        app: one-eye-frontend
+
+    spec:
+      containers:
+        - name: frontend
+          image: one-eye-clinic-frontend:v7
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 80
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"

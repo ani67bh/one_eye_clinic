@@ -1,6 +1,6 @@
 # One Eye Clinic
 
-A full-stack eye clinic management system built iteratively across six versions — from a spec-driven baseline to a dual MCP-server architecture with a unified LangGraph ReAct agent.
+A full-stack eye clinic management system built iteratively across seven versions — from a spec-driven baseline to a production-grade PostgreSQL + multi-replica Kubernetes deployment.
 
 ---
 
@@ -13,7 +13,8 @@ A full-stack eye clinic management system built iteratively across six versions 
 | v3 | `v3/` | Full RAG integration, hybrid retrieval, specialty routing | 122 |
 | v4 | `v4/` | LangGraph Booking Agent — conversational book/cancel/reschedule | 252 |
 | v5 | `v5/` | LLMOps layer — Opik tracing, evals, golden datasets, cost tracking | 262 |
-| **v6** | **`v6/`** | **Dual MCP servers + unified LangGraph ReAct agent (clinic + lab partner)** | **133** |
+| v6 | `v6/` | Dual MCP servers + unified LangGraph ReAct agent (clinic + lab partner) | 133 |
+| **v7** | **`v7/`** | **PostgreSQL + multi-replica Kubernetes deployment (replaces SQLite)** | **133** |
 
 ---
 
@@ -383,6 +384,110 @@ cd v6/frontend && npx playwright test                           # e2e
 
 ---
 
+## Version 7 — PostgreSQL + Multi-Replica
+
+Version 7 (`v7/`) builds on v6 by replacing SQLite with **PostgreSQL**, enabling the backend to run as multiple replicas in Kubernetes. All state lives in a single shared Postgres pod; the backend containers are completely stateless and can be scaled to any number of replicas.
+
+### The Problem (v6)
+
+SQLite is a file on disk inside the container. With `replicas: 1` everything works, but the moment you scale:
+
+```
+Pod 1 → /app/clinic.db  (its own file)
+Pod 2 → /app/clinic.db  (a different file — no shared state)
+Pod 3 → /app/clinic.db  (yet another file)
+```
+
+Data written to Pod 1 is invisible to Pod 2 and Pod 3. Every pod is its own isolated database.
+
+### The Fix (v7)
+
+```
+Pod 1 ──┐
+Pod 2 ──┼──► postgres-svc:5432 ──► PostgreSQL pod ──► PersistentVolumeClaim (1 Gi)
+Pod 3 ──┘
+```
+
+All backend pods share one database. The PVC ensures data survives pod restarts.
+
+### What Changed
+
+| File | Change |
+|---|---|
+| `v7/backend/database.py` | Default URL switched to PostgreSQL; `connect_args` is now conditional (SQLite needs `check_same_thread=False`, Postgres does not) |
+| `v7/backend/requirements.txt` | Added `psycopg2-binary>=2.9.0` — the PostgreSQL driver for SQLAlchemy |
+| `v7/backend/main.py` | Version string updated to v7 |
+| `v7/backend/Dockerfile` | `DATABASE_URL` default now points at `postgres-svc` (the in-cluster service name) |
+| `v7/k8s/` | 6 manifests — see below |
+| `v7/backend/tests/conftest.py` | Unchanged — tests continue to use in-memory SQLite (fast, no Postgres needed for unit/integration tests) |
+
+### Kubernetes Manifests (`v7/k8s/`)
+
+| File | Kind | Purpose |
+|---|---|---|
+| `postgres-pvc.yaml` | PersistentVolumeClaim | 1 Gi durable storage for Postgres data |
+| `postgres-deployment.yaml` | Deployment | Postgres 16-alpine pod, single replica, mounts the PVC |
+| `postgres-service.yaml` | Service (ClusterIP) | Internal hostname `postgres-svc:5432` — not exposed outside cluster |
+| `deployment.yaml` | Deployment | Backend, **replicas: 2**, `DATABASE_URL` points at `postgres-svc` |
+| `service.yaml` | Service (NodePort) | Exposes backend at `localhost:30001`, load-balances across both pods |
+| `frontend-deployment.yaml` | Deployment | nginx serving the React SPA — unchanged from v6 |
+| `frontend-service.yaml` | Service (NodePort) | Exposes frontend at `localhost:30002` |
+
+### How to Run (v7)
+
+```bash
+# 1. Build Docker images
+docker build -t one-eye-clinic-backend:v7 v7/backend
+docker build \
+  --build-arg VITE_API_BASE_URL=http://localhost:30001 \
+  -t one-eye-clinic-frontend:v7 v7/frontend
+
+# 2. Create Kubernetes Secret (includes Postgres password)
+kubectl create secret generic one-eye-backend-secrets \
+  --from-literal=JWT_SECRET_KEY=your-secret-key \
+  --from-literal=GOOGLE_API_KEY=your-google-api-key \
+  --from-literal=POSTGRES_PASSWORD=postgres
+
+# 3. Apply all manifests
+kubectl apply -f v7/k8s/
+
+# 4. Wait for all pods to be Ready
+kubectl get pods -w
+# Expected: postgres/1, one-eye-backend/2, one-eye-frontend/1
+
+# 5. Seed the database (run once against either backend pod)
+kubectl exec -it deploy/one-eye-backend -- python seed.py
+
+# 6. Open the app
+# Frontend: http://localhost:30002
+# Backend API: http://localhost:30001/docs
+```
+
+### Verifying Both Replicas Share Data
+
+```bash
+# Book an appointment via the UI (or API), then check both pods see it:
+kubectl exec deploy/one-eye-backend -- python -c \
+  "from database import SessionLocal; from models.appointment import Appointment; \
+   db=SessionLocal(); print(db.query(Appointment).count(), 'appointments')"
+
+# Should print the same count regardless of which pod the exec hits
+```
+
+### Scaling Beyond 2
+
+```bash
+# Scale up — no other changes needed
+kubectl scale deployment one-eye-backend --replicas=5
+
+# Scale back down
+kubectl scale deployment one-eye-backend --replicas=2
+```
+
+The only bottleneck at high scale is the single Postgres pod. For true HA, replace it with a managed database (AWS RDS, GCP Cloud SQL, Azure Database for PostgreSQL) and remove the in-cluster Postgres deployment entirely.
+
+---
+
 ## CI/CD — GitHub Actions
 
 Two workflow files live in `.github/workflows/` and run automatically on every push or pull request to `master` that touches `v6/` code.
@@ -393,6 +498,8 @@ Two workflow files live in `.github/workflows/` and run automatically on every p
 |---|---|---|
 | `backend-tests.yml` | `v6/backend/**` | `test` — pytest |
 | `frontend-tests.yml` | `v6/frontend/**` | `unit` (Vitest), `e2e` (Playwright) |
+| `v7-backend-tests.yml` | `v7/backend/**` | `test` — pytest |
+| `v7-frontend-tests.yml` | `v7/frontend/**` | `unit` (Vitest), `e2e` (Playwright + **real PostgreSQL service**) |
 
 ### Backend workflow (`backend-tests.yml`)
 
@@ -591,9 +698,11 @@ kubectl delete secret one-eye-backend-secrets
 | MCP | Anthropic MCP Python SDK — server + client (stdio transport) — v6 |
 | MCP Adapters | langchain-mcp-adapters (MultiServerMCPClient) — v6 |
 | Testing | Pytest, Vitest, Playwright |
-| CI/CD | GitHub Actions (backend-tests, frontend-tests workflows) |
+| CI/CD | GitHub Actions (backend-tests, frontend-tests, v7-backend-tests, v7-frontend-tests) |
 | Containerisation | Docker (multi-stage build for frontend, non-root image for backend) |
 | Orchestration | Kubernetes (Deployments + NodePort Services, local via Docker Desktop) |
+| Database (v7) | PostgreSQL 16-alpine (replaces SQLite, shared across all backend replicas) |
+| Postgres Driver | psycopg2-binary — v7 |
 
 ---
 

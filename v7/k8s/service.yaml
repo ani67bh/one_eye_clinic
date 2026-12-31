@@ -1,0 +1,20 @@
+# ── Backend Service (NodePort) ────────────────────────────────────────────────
+# Kubernetes automatically load-balances across the 2 backend pods.
+# Any request to localhost:30001 is routed to one of the two replicas
+# via round-robin by the kube-proxy iptables rules.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: one-eye-backend-svc
+
+spec:
+  type: NodePort
+  selector:
+    app: one-eye-backend   # Matches both replica pods
+
+  ports:
+    - protocol: TCP
+      port: 8001
+      targetPort: 8001
+      nodePort: 30001

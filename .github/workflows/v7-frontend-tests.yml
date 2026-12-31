@@ -1,0 +1,164 @@
+name: v7 Frontend Tests
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'v7/frontend/**'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'v7/frontend/**'
+
+jobs:
+  # ── Unit tests (Vitest) ────────────────────────────────────────────────────
+  unit:
+    name: Vitest Unit Tests
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      contents: read
+    defaults:
+      run:
+        working-directory: v7/frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: v7/frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest
+        run: npm test
+
+      - name: Publish unit test report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: v7 Vitest Unit Tests
+          path: v7/frontend/test-results/junit.xml
+          reporter: java-junit
+
+      - name: Upload unit test report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v7-vitest-report
+          path: v7/frontend/test_report.html
+          retention-days: 14
+
+  # ── E2E tests (Playwright) — backend runs against PostgreSQL ───────────────
+  e2e:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      contents: read
+
+    # Spin up a real PostgreSQL instance as a sidecar service.
+    # This matches the production environment and proves the app works
+    # end-to-end with Postgres, not just SQLite.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: clinic
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── Backend setup ──────────────────────────────────────────────────────
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: v7/backend/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: v7/backend
+        run: pip install -r requirements.txt
+
+      - name: Seed e2e test database
+        working-directory: v7/backend
+        env:
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          DATABASE_URL: postgresql://postgres:testpass@localhost:5432/clinic
+        run: python seed.py
+
+      - name: Start backend server
+        working-directory: v7/backend
+        env:
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          DATABASE_URL: postgresql://postgres:testpass@localhost:5432/clinic
+        run: |
+          uvicorn main:app --host 0.0.0.0 --port 8001 &
+          echo "Waiting for backend to be ready..."
+          for i in $(seq 1 15); do
+            curl -sf http://localhost:8001/ && break || sleep 2
+          done
+
+      # ── Frontend setup ─────────────────────────────────────────────────────
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: v7/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: v7/frontend
+        run: npm ci
+
+      - name: Install Playwright browsers
+        working-directory: v7/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Start frontend dev server
+        working-directory: v7/frontend
+        run: |
+          npm run dev &
+          echo "Waiting for frontend to be ready..."
+          for i in $(seq 1 15); do
+            curl -sf http://localhost:3001 && break || sleep 2
+          done
+
+      - name: Run Playwright e2e tests
+        working-directory: v7/frontend
+        run: npx playwright test
+
+      - name: Publish e2e test report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: v7 Playwright E2E Tests
+          path: v7/frontend/e2e/junit.xml
+          reporter: java-junit
+
+      - name: Upload Playwright report on failure
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: v7-playwright-report
+          path: |
+            v7/frontend/e2e/playwright-report/
+            v7/frontend/e2e/playwright-results.json
+          retention-days: 14

@@ -1,0 +1,80 @@
+# ── Backend Deployment (v7) ───────────────────────────────────────────────────
+# Key change from v6: replicas is now 2.
+# This is safe because all state lives in the shared PostgreSQL pod —
+# the backend containers themselves are completely stateless.
+# Both pods read/write the same clinic database via postgres-svc.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: one-eye-backend
+  labels:
+    app: one-eye-backend
+
+spec:
+  replicas: 2   # Two stateless backend pods — both connected to the same Postgres
+
+  selector:
+    matchLabels:
+      app: one-eye-backend
+
+  template:
+    metadata:
+      labels:
+        app: one-eye-backend
+
+    spec:
+      containers:
+        - name: backend
+          image: one-eye-clinic-backend:v7
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 8001
+
+          env:
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: one-eye-backend-secrets
+                  key: JWT_SECRET_KEY
+
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: one-eye-backend-secrets
+                  key: GOOGLE_API_KEY
+
+            # Points at the PostgreSQL ClusterIP service.
+            # POSTGRES_PASSWORD comes from the secret to avoid hardcoding credentials.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: one-eye-backend-secrets
+                  key: POSTGRES_PASSWORD
+
+            - name: DATABASE_URL
+              value: "postgresql://postgres:$(POSTGRES_PASSWORD)@postgres-svc:5432/clinic"
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8001
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
