@@ -19,7 +19,7 @@ A full-stack eye clinic management system built iteratively across seven version
 | v4 | `v4/` | LangGraph Booking Agent — conversational book/cancel/reschedule | 252 |
 | v5 | `v5/` | LLMOps layer — Opik tracing, evals, golden datasets, cost tracking | 262 |
 | v6 | `v6/` | Dual MCP servers + unified LangGraph ReAct agent (clinic + lab partner) | 133 |
-| **v7** | **`v7/`** | **PostgreSQL + multi-replica Kubernetes deployment (replaces SQLite)** | **90** |
+| **v7** | **`v7/`** | **PostgreSQL + multi-replica Kubernetes deployment (replaces SQLite)** | **133** |
 
 ---
 
@@ -439,11 +439,21 @@ All backend pods share one database. The PVC ensures data survives pod restarts.
 
 ### Test Results (2027-01-01)
 
-| Suite | Tests | Result |
+**133 tests · 0 failures** (CI + Kubernetes)
+
+| Suite | Tool | Tests |
 |---|---|---|
-| Backend pytest | 90 | ✅ 90/90 passed |
-| API load balancing (6 requests to NodePort) | 6 | ✅ All HTTP 200 |
-| Multi-replica data consistency (Pod 1 vs Pod 2) | — | ✅ Both pods report 6 users from shared Postgres |
+| Backend | pytest (GitHub Actions CI) | 90 |
+| Frontend Unit | Vitest (GitHub Actions CI) | 21 |
+| End-to-End | Playwright / Chromium (GitHub Actions CI) | 22 |
+| **Total** | | **133** |
+
+**Kubernetes validation:**
+
+| Check | Result |
+|---|---|
+| API load balancing (6 requests to NodePort) | ✅ All HTTP 200 |
+| Multi-replica data consistency (Pod 1 vs Pod 2) | ✅ Both pods report 6 users from shared Postgres |
 
 Kubernetes pod state at test time: 2 backend replicas + 1 Postgres + 1 frontend, all Running.
 
