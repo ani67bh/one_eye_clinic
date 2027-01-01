@@ -5,10 +5,12 @@ on:
     branches: [master]
     paths:
       - 'v7/backend/**'
+      - '.github/workflows/v7-backend-tests.yml'
   pull_request:
     branches: [master]
     paths:
       - 'v7/backend/**'
+      - '.github/workflows/v7-backend-tests.yml'
 
 jobs:
   test:

@@ -5,10 +5,12 @@ on:
     branches: [master]
     paths:
       - 'v7/frontend/**'
+      - '.github/workflows/v7-frontend-tests.yml'
   pull_request:
     branches: [master]
     paths:
       - 'v7/frontend/**'
+      - '.github/workflows/v7-frontend-tests.yml'
 
 jobs:
   # ── Unit tests (Vitest) ────────────────────────────────────────────────────
