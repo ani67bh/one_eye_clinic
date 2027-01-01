@@ -710,11 +710,11 @@ kubectl delete secret one-eye-backend-secrets
 
 | Layer | Technology |
 |---|---|
-| Backend | FastAPI, SQLAlchemy, SQLite, Python 3.12 |
+| Backend | FastAPI, SQLAlchemy, Python 3.11 (SQLite v1–v6 · PostgreSQL v7) |
 | Frontend | React (TypeScript), Vite |
 | Auth | JWT (python-jose), Passlib |
 | AI / LLM | Google Gemini (gemini-3.5-flash-lite) via LangChain + google-genai |
-| Agent | LangGraph (stateful graph, MemorySaver, interrupt_before) |
+| Agent | LangGraph ReAct agent — v4/v5: stateful booking graph (MemorySaver, interrupt_before) · v6/v7: ReAct over MCP tools |
 | RAG | ChromaDB + BM25 (rank-bm25), Reciprocal Rank Fusion |
 | Embeddings | gemini-embedding-2 |
 | LLMOps | Opik (tracing, datasets, scoring dashboard) — v5 |
