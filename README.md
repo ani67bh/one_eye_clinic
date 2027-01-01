@@ -710,7 +710,7 @@ kubectl delete secret one-eye-backend-secrets
 
 | Layer | Technology |
 |---|---|
-| Backend | FastAPI, SQLAlchemy, Python 3.11 (SQLite v1–v6 · PostgreSQL v7) |
+| Backend | FastAPI, SQLAlchemy, PostgreSQL, Python 3.11 |
 | Frontend | React (TypeScript), Vite |
 | Auth | JWT (python-jose), Passlib |
 | AI / LLM | Google Gemini (gemini-3.5-flash-lite) via LangChain + google-genai |
