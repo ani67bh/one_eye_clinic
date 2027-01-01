@@ -38,6 +38,13 @@ jobs:
         run: pip install pytest pytest-asyncio httpx pytest-html
 
       - name: Run pytest
+        env:
+          # Unit/integration tests use in-memory SQLite via conftest.py.
+          # Set DATABASE_URL to SQLite so main.py's Base.metadata.create_all()
+          # doesn't try to reach postgres-svc (a Kubernetes DNS name that
+          # doesn't exist in GitHub Actions).
+          DATABASE_URL: sqlite:///./test.db
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
         run: |
           pytest tests/ \
             --tb=short \
