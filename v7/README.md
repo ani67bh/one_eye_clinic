@@ -212,6 +212,28 @@ TEST THE MCP AGENT
   Watch the right panel — blue = One Eye server, green = City Care Lab.
 
 ================================================================================
+TEST RESULTS (2027-01-01 — Kubernetes + local pytest)
+================================================================================
+
+  ✅ All tests passed
+
+  Suite                          Result    Detail
+  ─────────────────────────────  ────────  ─────────────────────────────────────
+  Backend pytest (90 tests)      ✅ 90/90  SQLite in-memory via conftest.py
+  API load balancing (6 reqs)    ✅ 6/6    All requests returned HTTP 200
+  Multi-replica data consistency ✅ Pass    Pod 1 and Pod 2 both report 6 users
+                                           from the shared PostgreSQL database
+
+  Kubernetes pod state at test time:
+    one-eye-backend × 2    Running  (replicas: 2, shared Postgres)
+    one-eye-frontend × 1   Running
+    postgres × 1           Running  (PVC-backed, data survives restarts)
+
+  Data consistency verified by querying each pod independently:
+    kubectl exec pod/one-eye-backend-<pod1> -- python3 -c "... User count"  → 6
+    kubectl exec pod/one-eye-backend-<pod2> -- python3 -c "... User count"  → 6
+
+================================================================================
 PORTS
 ================================================================================
 

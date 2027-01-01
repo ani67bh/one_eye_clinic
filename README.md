@@ -14,7 +14,7 @@ A full-stack eye clinic management system built iteratively across seven version
 | v4 | `v4/` | LangGraph Booking Agent — conversational book/cancel/reschedule | 252 |
 | v5 | `v5/` | LLMOps layer — Opik tracing, evals, golden datasets, cost tracking | 262 |
 | v6 | `v6/` | Dual MCP servers + unified LangGraph ReAct agent (clinic + lab partner) | 133 |
-| **v7** | **`v7/`** | **PostgreSQL + multi-replica Kubernetes deployment (replaces SQLite)** | **133** |
+| **v7** | **`v7/`** | **PostgreSQL + multi-replica Kubernetes deployment (replaces SQLite)** | **90** |
 
 ---
 
@@ -412,10 +412,11 @@ All backend pods share one database. The PVC ensures data survives pod restarts.
 
 | File | Change |
 |---|---|
-| `v7/backend/database.py` | Default URL switched to PostgreSQL; `connect_args` is now conditional (SQLite needs `check_same_thread=False`, Postgres does not) |
+| `v7/backend/database.py` | URL uses `postgresql+psycopg2://` (explicit driver — SQLAlchemy 2.x resolves plain `postgresql://` to psycopg v3 on newer installs); `connect_args` conditional for SQLite |
 | `v7/backend/requirements.txt` | Added `psycopg2-binary>=2.9.0` — the PostgreSQL driver for SQLAlchemy |
 | `v7/backend/main.py` | Version string updated to v7 |
-| `v7/backend/Dockerfile` | `DATABASE_URL` default now points at `postgres-svc` (the in-cluster service name) |
+| `v7/backend/Dockerfile` | `DATABASE_URL` ENV uses `postgresql+psycopg2://postgres-svc` |
+| `v7/k8s/deployment.yaml` | `DATABASE_URL` value also uses `postgresql+psycopg2://` |
 | `v7/k8s/` | 6 manifests — see below |
 | `v7/backend/tests/conftest.py` | Unchanged — tests continue to use in-memory SQLite (fast, no Postgres needed for unit/integration tests) |
 
@@ -430,6 +431,16 @@ All backend pods share one database. The PVC ensures data survives pod restarts.
 | `service.yaml` | Service (NodePort) | Exposes backend at `localhost:30001`, load-balances across both pods |
 | `frontend-deployment.yaml` | Deployment | nginx serving the React SPA — unchanged from v6 |
 | `frontend-service.yaml` | Service (NodePort) | Exposes frontend at `localhost:30002` |
+
+### Test Results (2027-01-01)
+
+| Suite | Tests | Result |
+|---|---|---|
+| Backend pytest | 90 | ✅ 90/90 passed |
+| API load balancing (6 requests to NodePort) | 6 | ✅ All HTTP 200 |
+| Multi-replica data consistency (Pod 1 vs Pod 2) | — | ✅ Both pods report 6 users from shared Postgres |
+
+Kubernetes pod state at test time: 2 backend replicas + 1 Postgres + 1 frontend, all Running.
 
 ### CI note — `DATABASE_URL` in backend tests
 
