@@ -4,7 +4,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
-    "postgresql://postgres:postgres@postgres-svc:5432/clinic",
+    "postgresql+psycopg2://postgres:postgres@postgres-svc:5432/clinic",
 )
 
 # connect_args is SQLite-only; skip it for PostgreSQL

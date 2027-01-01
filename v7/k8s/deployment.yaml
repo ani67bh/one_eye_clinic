@@ -54,7 +54,7 @@ spec:
                   key: POSTGRES_PASSWORD
 
             - name: DATABASE_URL
-              value: "postgresql://postgres:$(POSTGRES_PASSWORD)@postgres-svc:5432/clinic"
+              value: "postgresql+psycopg2://postgres:$(POSTGRES_PASSWORD)@postgres-svc:5432/clinic"
 
           readinessProbe:
             httpGet:

@@ -44,7 +44,7 @@ USER appuser
 # DATABASE_URL: defaults to the in-cluster PostgreSQL service.
 # The service name "postgres-svc" is resolved by Kubernetes DNS inside the cluster.
 # Override with -e DATABASE_URL=... for standalone docker run (local dev without k8s).
-ENV DATABASE_URL="postgresql://postgres:postgres@postgres-svc:5432/clinic"
+ENV DATABASE_URL="postgresql+psycopg2://postgres:postgres@postgres-svc:5432/clinic"
 
 # ── Port ──────────────────────────────────────────────────────────────────────
 # EXPOSE documents which port the app listens on. It doesn't actually
