@@ -1,5 +1,10 @@
 # One Eye Clinic
 
+[![v7 Backend Tests](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-backend-tests.yml/badge.svg)](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-backend-tests.yml)
+[![v7 Frontend Tests](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-frontend-tests.yml/badge.svg)](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-frontend-tests.yml)
+[![v6 Backend Tests](https://github.com/ani67bh/one_eye_clinic/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/ani67bh/one_eye_clinic/actions/workflows/backend-tests.yml)
+[![v6 Frontend Tests](https://github.com/ani67bh/one_eye_clinic/actions/workflows/frontend-tests.yml/badge.svg)](https://github.com/ani67bh/one_eye_clinic/actions/workflows/frontend-tests.yml)
+
 A full-stack eye clinic management system built iteratively across seven versions — from a spec-driven baseline to a production-grade PostgreSQL + multi-replica Kubernetes deployment.
 
 ---
