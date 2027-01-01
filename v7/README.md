@@ -1,165 +1,189 @@
-One Eye Clinic — Version 6 (v6)
+One Eye Clinic — Version 7 (v7)
 ================================================================================
 
 WHAT THIS IS
 ------------
-Builds on v5 by replacing the LangGraph booking agent with a full MCP
-(Model Context Protocol) architecture. Two MCP servers expose clinic and
-lab operations as callable skills. A LangGraph ReAct agent connects to both
-servers via langchain-mcp-adapters and handles multi-domain requests in a
-single message — e.g. "Book Priya for tomorrow AND order an HbA1c test".
+Builds on v6 (MCP architecture) by replacing SQLite with PostgreSQL, enabling
+the backend to run as multiple replicas in Kubernetes. All state lives in a
+single shared Postgres pod; backend containers are completely stateless and
+scale horizontally to any number of replicas.
 
-This folder is standalone — its own backend, frontend, database, and venv.
+This folder is standalone — its own backend, frontend, k8s manifests, and CI.
 Backend runs on port 8001. Frontend runs on port 3001.
 
-No ingest.py or ChromaDB required — patient data is queried directly via
-MCP tools, not via vector search.
-
 ================================================================================
-WHAT'S NEW IN V6 — MCP Architecture
+WHAT'S NEW IN V7 — PostgreSQL + Multi-Replica
 ================================================================================
 
-1. One Eye Clinic MCP Server  (mcp_servers/one_eye_server.py)
-   - MCP server built with the official Anthropic MCP Python SDK
-   - Transport: stdio (subprocess)
-   - Skills (tools) exposed:
-       get_available_slots      — list open slots for a date
-       book_appointment         — book a slot for a patient
-       cancel_appointment       — cancel a patient's active appointment
-       reschedule_appointment   — move appointment to new date/time
-       get_patient_appointments — list all appointments for a patient
-       get_patient_info         — fetch patient medical profile
+THE PROBLEM (v6)
+----------------
+SQLite is a file on disk inside each container. With replicas: 1 everything
+works, but scaling causes data to split across pods:
 
-2. City Care Lab MCP Server  (mcp_servers/city_care_lab_server.py)
-   - Simulated partner lab MCP server (no real lab backend)
-   - Transport: stdio (subprocess)
-   - Skills (tools) exposed:
-       get_test_types           — catalogue of available lab tests
-       check_lab_availability   — check if a test is available on a date
-       order_test               — place a lab test order for a patient
-       get_lab_results          — retrieve results for a patient
+  Pod 1 → /app/clinic.db  (its own file)
+  Pod 2 → /app/clinic.db  (different file — no shared state)
+  Pod 3 → /app/clinic.db  (yet another file)
 
-3. MCP Client Agent  (services/mcp_agent_service.py)
-   - Uses langchain-mcp-adapters (MultiServerMCPClient) to connect to
-     both MCP servers simultaneously via stdio
-   - Loads all 10 tools from both servers into a single tool list
-   - LangGraph ReAct agent (Gemini gemini-2.0-flash) reasons over tools
-   - Single message can call tools from both servers in one turn
+Data written to Pod 1 is invisible to Pod 2. Every pod is its own database.
 
-4. Live MCP Tool Trace Panel  (frontend: MCPAgent.tsx)
-   - Right-side panel shows every MCP tool call in real time
-   - Blue  = One Eye Clinic server call
-   - Green = City Care Lab server call
-   - Shows tool name, arguments, and result for each call
+THE FIX (v7)
+------------
+  Pod 1 ──┐
+  Pod 2 ──┼──► postgres-svc:5432 ──► PostgreSQL pod ──► PersistentVolumeClaim
+  Pod 3 ──┘
 
-5. Lab Results Page  (frontend: LabResults.tsx)
-   - Dedicated UI to fetch City Care Lab results per patient
-   - Calls the MCP agent with a structured query
+All backend pods share one central database. The PVC ensures data survives
+pod restarts. Backend replicas can be scaled freely.
+
+CHANGES FROM V6
+---------------
+  File                          Change
+  ────────────────────────────  ──────────────────────────────────────────────
+  backend/database.py           Default DATABASE_URL → PostgreSQL (postgres-svc)
+                                connect_args applied conditionally (SQLite only)
+  backend/requirements.txt      Added psycopg2-binary>=2.9.0 (Postgres driver)
+  backend/main.py               Version string updated to v7
+  backend/Dockerfile            DATABASE_URL ENV default → postgres-svc
+  k8s/ (6 new manifests)        See below
+  backend/tests/conftest.py     Unchanged — tests still use in-memory SQLite
+
+Everything else (MCP servers, LangGraph ReAct agent, frontend, API) is
+identical to v6.
 
 ================================================================================
-MCP ARCHITECTURE
+KUBERNETES MANIFESTS (v7/k8s/)
 ================================================================================
 
-  One Eye Clinic MCP Server         City Care Lab MCP Server
-  (mcp_servers/one_eye_server.py)   (mcp_servers/city_care_lab_server.py)
-   - 6 skills (clinic operations)    - 4 skills (lab operations)
-         │                                   │
-         └───────────────┬───────────────────┘
-                         ↓
-            MultiServerMCPClient
-            (langchain-mcp-adapters)
-                         ↓
-            LangGraph ReAct Agent
-            (Gemini gemini-2.0-flash)
-                         ↓
-            FastAPI  /agent/chat
-                         ↓
-            React Frontend (port 3001)
-            ├── MCP Agent page (chat + live tool trace panel)
-            └── Lab Results page
+  File                       Kind                   Purpose
+  ─────────────────────────  ─────────────────────  ──────────────────────────
+  postgres-pvc.yaml          PersistentVolumeClaim  1 Gi durable storage
+  postgres-deployment.yaml   Deployment             Postgres 16-alpine, 1 replica
+  postgres-service.yaml      Service (ClusterIP)    postgres-svc:5432 (internal)
+  deployment.yaml            Deployment             Backend — replicas: 2
+  service.yaml               Service (NodePort)     localhost:30001 (load-balanced)
+  frontend-deployment.yaml   Deployment             nginx React SPA
+  frontend-service.yaml      Service (NodePort)     localhost:30002
 
-No ingest.py / ChromaDB needed — MCP tools query SQLite directly.
+Architecture:
 
-================================================================================
-FOLDER STRUCTURE
-================================================================================
-
-v6/
-  backend/
-    main.py                   — FastAPI app (auth + appointments + /agent)
-    database.py               — SQLAlchemy engine + Base
-    dependencies.py           — JWT auth helpers
-    seed.py                   — staff, doctor, 4 patients, 150 slots
-    requirements.txt          — deps including mcp + langchain-mcp-adapters
-    mcp_servers/
-      one_eye_server.py       — One Eye Clinic MCP server (6 tools)
-      city_care_lab_server.py — City Care Lab MCP server (4 tools)
-    services/
-      mcp_agent_service.py    — MCP client + LangGraph ReAct agent
-      auth_service.py         — JWT + password hashing
-      appointment_service.py  — booking logic
-      slot_service.py         — slot management
-    routers/
-      agent.py                — /agent/chat, /agent/tools, /agent/session
-      auth.py, appointments.py, doctors.py, patients.py, slots.py
-    models/                   — SQLAlchemy ORM models
-    schemas/                  — Pydantic request/response schemas
-  frontend/
-    src/
-      pages/
-        StaffDashboard.tsx    — v6 dashboard with MCP agent + lab cards
-        MCPAgent.tsx          — unified MCP chat + live tool trace panel
-        LabResults.tsx        — City Care Lab results viewer
-        Login.tsx, Register.tsx
-      components/             — shared components from v5
-      context/                — AuthContext
-      services/api.ts         — axios client pointing to port 8001
-  README.md                   — this file
+  Browser (Mac)
+    │
+    ├── http://localhost:30002 ──► NodePort ──► nginx pod (frontend)
+    │                                           serves compiled React SPA
+    │
+    └── http://localhost:30001 ──► NodePort ──► Pod 1 (backend) ──┐
+                                    (load-balanced)                ├──► postgres-svc:5432
+                                               ──► Pod 2 (backend) ──┘        │
+                                                                               ▼
+                                                                     PostgreSQL pod
+                                                                           │
+                                                                     PersistentVolumeClaim
+                                                                     (1 Gi — survives restarts)
 
 ================================================================================
-HOW TO RUN
+HOW TO RUN (Kubernetes)
+================================================================================
+
+STEP 1 — Build Docker images
+  docker build -t one-eye-clinic-backend:v7 v7/backend
+  docker build \
+    --build-arg VITE_API_BASE_URL=http://localhost:30001 \
+    -t one-eye-clinic-frontend:v7 v7/frontend
+
+STEP 2 — Create Kubernetes Secret
+  kubectl create secret generic one-eye-backend-secrets \
+    --from-literal=JWT_SECRET_KEY=your-secret-key \
+    --from-literal=GOOGLE_API_KEY=your-google-api-key \
+    --from-literal=POSTGRES_PASSWORD=postgres
+
+STEP 3 — Apply all manifests
+  kubectl apply -f v7/k8s/
+
+STEP 4 — Wait for all pods to be Ready
+  kubectl get pods -w
+  # Expected: postgres/1, one-eye-backend/2, one-eye-frontend/1
+
+STEP 5 — Seed the database (run once)
+  kubectl exec -it deploy/one-eye-backend -- python seed.py
+
+STEP 6 — Open the app
+  Frontend:   http://localhost:30002
+  API docs:   http://localhost:30001/docs
+
+================================================================================
+HOW TO RUN (local dev — without Kubernetes)
 ================================================================================
 
 FIRST TIME SETUP
-----------------
-
-  cd v6/backend
+  cd v7/backend
   python3 -m venv venv
   venv/bin/pip install bcrypt --only-binary=:all:
   venv/bin/pip install -r requirements.txt
-  venv/bin/python seed.py        # creates clinic.db + 150 slots
 
-  Note: No ingest.py needed — v6 does not use ChromaDB or RAG.
-
-CONFIGURE ENVIRONMENT
----------------------
-
-  # .env is copied from v5 — verify these are set:
-  GOOGLE_API_KEY=your_gemini_api_key    # required for the ReAct agent
+  # Set environment (copy from v6 — same variables)
+  cp v6/backend/.env v7/backend/.env
+  # GOOGLE_API_KEY must be set
 
 START BACKEND (port 8001)
--------------------------
+  cd v7/backend
+  DATABASE_URL=sqlite:///./clinic.db \
+    venv/bin/uvicorn main:app --host 0.0.0.0 --port 8001
 
-  cd v6/backend
-  venv/bin/uvicorn main:app --host 0.0.0.0 --port 8001
+  Note: For local dev without Kubernetes, pass DATABASE_URL=sqlite:///./clinic.db
+  to fall back to SQLite. The database.py code handles both engines.
 
-  The MCP servers (one_eye_server.py + city_care_lab_server.py) are
-  launched automatically as subprocesses when the first agent call is made.
+  First run: venv/bin/python seed.py   (creates staff, doctor, 4 patients, slots)
 
 START FRONTEND (port 3001)
---------------------------
-
-  cd v6/frontend
+  cd v7/frontend
   npm install        # first time only
   npm run dev -- --port 3001
   Open: http://localhost:3001
 
 ================================================================================
+SCALING
+================================================================================
+
+  # Scale up — no other changes needed
+  kubectl scale deployment one-eye-backend --replicas=5
+
+  # Scale back down
+  kubectl scale deployment one-eye-backend --replicas=2
+
+  # Verify both pods share the same data
+  kubectl exec deploy/one-eye-backend -- python -c \
+    "from database import SessionLocal; from models.appointment import Appointment; \
+     db=SessionLocal(); print(db.query(Appointment).count(), 'appointments')"
+
+The only bottleneck at high scale is the single Postgres pod. For production HA,
+replace it with a managed database (AWS RDS, GCP Cloud SQL, Azure PostgreSQL)
+and remove the in-cluster Postgres deployment entirely.
+
+================================================================================
+CI / CD (GitHub Actions)
+================================================================================
+
+  Workflow                   Trigger            Jobs
+  ─────────────────────────  ─────────────────  ──────────────────────────────
+  v7-backend-tests.yml       v7/backend/**      pytest (DATABASE_URL=sqlite)
+  v7-frontend-tests.yml      v7/frontend/**     Vitest + Playwright (real Postgres)
+
+Backend tests use DATABASE_URL=sqlite for speed — unit tests don't need Postgres.
+The E2E job spins up a real postgres:16-alpine service container in GitHub Actions,
+seeding it with seed.py and running the full Playwright suite against it.
+
+Note on DATABASE_URL in CI:
+  main.py calls Base.metadata.create_all() at import time. Without DATABASE_URL
+  set to SQLite in the pytest step, the engine tries to reach postgres-svc (a
+  Kubernetes DNS name that doesn't exist in GitHub Actions) and the whole test
+  run crashes before a single test executes.
+
+================================================================================
 DEMO CREDENTIALS
 ================================================================================
 
-  Staff:    staff@clinic.com    / staffpass123
-  Doctor:   doctor@clinic.com   / doctorpass123
+  Staff:     staff@clinic.com    / staffpass123
+  Doctor:    doctor@clinic.com   / doctorpass123
   Patient 1: patient1@clinic.com / patient123  — Priya Sharma
   Patient 2: patient2@clinic.com / patient123  — Arjun Mehta
   Patient 3: patient3@clinic.com / patient123  — Sunita Verma
@@ -171,125 +195,55 @@ TEST THE MCP AGENT
 
   Login as staff → click "MCP Agent"
 
-  Try these messages to see multi-server tool calls:
-
-  Single-server (One Eye):
+  Single-server (One Eye Clinic):
     "Book Priya Sharma for tomorrow at 10am"
     "Show Rahul Nair's appointments"
     "Cancel Sunita Verma's appointment"
-    "What slots are available on 2026-12-28?"
 
   Single-server (City Care Lab):
     "What lab tests are available?"
     "Order an HbA1c test for Arjun Mehta for tomorrow"
     "Get lab results for Priya Sharma"
-    "Check if Eye Pressure test is available on 2026-12-28"
 
-  Multi-server (both MCP servers called in one message):
+  Multi-server (both MCP servers in one message):
     "Book Priya Sharma for tomorrow at 10am and order an HbA1c test"
     "Show Arjun Mehta's appointments and get his lab results"
-    "Book Sunita Verma for 2026-12-28 at 14:00 and order Eye Pressure test"
 
-  Watch the right panel — blue cards = One Eye server, green = City Care Lab.
-
-================================================================================
-TEST RESULTS SUMMARY (automated — 2026-12-27)
-================================================================================
-
-  ✅ All tests passed — 133/133
-
-  Full reports: test_report.html  |  test_report.md
-
-  Suite                     Tool         Files   Tests   Result
-  ─────────────────────────────────────────────────────────────
-  Backend                   pytest         6      90     ✅ 90/90
-  Frontend Unit             vitest         4      21     ✅ 21/21
-  End-to-End (Chromium)     Playwright     2      22     ✅ 22/22
-  ─────────────────────────────────────────────────────────────
-  Total                                   12     133     ✅ 133/133
-
-  Backend breakdown (pytest)
-  ─────────────────────────────────────────────────────────────
-  test_appointments.py      16    booking, cancellation, role access, edge cases
-  test_auth.py              11    login, registration, JWT, auth guards
-  test_database.py          30    ORM model integrity, relationships, constraints
-  test_mcp_servers.py       18    One Eye MCP tools (10) + City Care Lab (8)
-  test_patients.py           7    patient CRUD, role restrictions
-  test_slots.py              8    slot creation, deletion, validation
-
-  Frontend Unit breakdown (vitest · jsdom · React Testing Library)
-  ─────────────────────────────────────────────────────────────
-  AuthContext.test.tsx       5    auth state, localStorage persistence
-  Login.test.tsx             5    form rendering, submission, error handling
-  MCPAgent.test.tsx          7    MCP chat UI component rendering
-  ProtectedRoute.test.tsx    4    role-based route guards
-
-  End-to-End breakdown (Playwright · Chromium · headless)
-  ─────────────────────────────────────────────────────────────
-  e2e/auth.spec.ts          14    login/logout flows for all roles, protected routes
-  e2e/mcp_agent.spec.ts      8    MCP Agent page, Lab Results page
+  Watch the right panel — blue = One Eye server, green = City Care Lab.
 
 ================================================================================
 PORTS
 ================================================================================
 
-  Backend API    http://localhost:8001
-  Frontend       http://localhost:3001
+  Local dev    Backend: http://localhost:8001   Frontend: http://localhost:3001
+  Kubernetes   Backend: http://localhost:30001  Frontend: http://localhost:30002
 
 ================================================================================
 TECH STACK
 ================================================================================
 
-  Backend    FastAPI, SQLAlchemy, SQLite, Python 3.12+
-  Frontend   React (TypeScript), Vite
-  Auth       JWT (python-jose), Passlib
-  MCP        mcp Python SDK (Anthropic) — server + client
-  Adapters   langchain-mcp-adapters (MultiServerMCPClient)
-  Agent      LangGraph ReAct agent
-  LLM        Google Gemini (gemini-2.0-flash) via langchain-google-genai
+  Backend      FastAPI, SQLAlchemy, Python 3.11
+  Database     PostgreSQL 16-alpine (Kubernetes) / SQLite (local dev + CI tests)
+  Driver       psycopg2-binary
+  Frontend     React (TypeScript), Vite, nginx
+  Auth         JWT (python-jose), Passlib
+  MCP          mcp Python SDK (Anthropic) — server + client
+  Adapters     langchain-mcp-adapters (MultiServerMCPClient)
+  Agent        LangGraph ReAct agent
+  LLM          Google Gemini (gemini-2.0-flash) via langchain-google-genai
+  Container    Docker (multi-stage for frontend, non-root for backend)
+  Orchestration Kubernetes — Deployments, Services, PVC (Docker Desktop)
+  CI/CD        GitHub Actions (pytest + Vitest + Playwright with real Postgres)
 
 ================================================================================
-KEY DIFFERENCES FROM V5
+KEY DIFFERENCES FROM V6
 ================================================================================
 
-  v5                                   v6
-  ─────────────────────────────────    ────────────────────────────────────
-  LangGraph classify_intent agent      LangGraph ReAct agent
-  Direct DB queries in agent           MCP tools query DB (server/client)
-  Single booking domain                Two domains: clinic + lab partner
-  RAG (ChromaDB) for patient info      MCP tool get_patient_info
-  ingest.py required                   No ingest.py needed
-  Booking Assistant page               MCP Agent page + Lab Results page
-  No live tool trace UI                Live MCP tool trace panel
-
-================================================================================
-WHAT V6 EXCLUDES (AND WHY)
-================================================================================
-
-  Feature               Present in    v6    Reason excluded
-  ────────────────────  ──────────    ───   ──────────────────────────────────
-  RAG (ChromaDB)        v3, v4, v5    ❌    get_patient_info MCP tool queries
-                                            SQLite directly — more precise than
-                                            semantic vector search for structured
-                                            clinic data. No ingest.py needed.
-
-  LangGraph             v4, v5        ❌    Replaced by LangGraph ReAct agent.
-  classify_intent                           ReAct reasons freely over all 10 MCP
-  booking agent                             tools — no explicit intent classifier
-                                            needed.
-
-  Patient Assistant     v4, v5        ❌    RAG-powered chat for policy/medical
-  (RAG chat)                                questions not carried forward. MCP
-                                            get_patient_info covers patient data.
-
-  Opik tracing          v5            ❌    LLMOps layer is v5-specific. Can be
-  + eval suite                              added to v6 by wrapping the ReAct
-                                            agent with trace_service.
-
-  Note: Each version is standalone in its own folder.
-  v3, v4, v5 still run independently — v6 is a new architectural direction,
-  not a replacement. All prior versions remain fully functional.
-
-  To add RAG back to v6, a search_knowledge MCP tool could wrap ChromaDB
-  and expose it as a skill — making retrieval-augmented generation itself
-  callable via the MCP protocol.
+  v6                               v7
+  ──────────────────────────────   ──────────────────────────────────────────
+  SQLite (file per pod)            PostgreSQL (shared central database)
+  replicas: 1 (scaling breaks)     replicas: 2 (scales to any number)
+  No PVC (data lost on restart)    PersistentVolumeClaim (data survives)
+  k8s/ at repo root                v7/k8s/ (self-contained)
+  CI E2E uses inline SQLite seed   CI E2E uses real Postgres service container
+  DATABASE_URL hardcoded SQLite    DATABASE_URL env var (SQLite or Postgres)

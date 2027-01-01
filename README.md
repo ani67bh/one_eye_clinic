@@ -382,8 +382,6 @@ cd v6/frontend && npx playwright test                           # e2e
 
 ---
 
----
-
 ## Version 7 — PostgreSQL + Multi-Replica
 
 Version 7 (`v7/`) builds on v6 by replacing SQLite with **PostgreSQL**, enabling the backend to run as multiple replicas in Kubernetes. All state lives in a single shared Postgres pod; the backend containers are completely stateless and can be scaled to any number of replicas.
@@ -433,6 +431,12 @@ All backend pods share one database. The PVC ensures data survives pod restarts.
 | `frontend-deployment.yaml` | Deployment | nginx serving the React SPA — unchanged from v6 |
 | `frontend-service.yaml` | Service (NodePort) | Exposes frontend at `localhost:30002` |
 
+### CI note — `DATABASE_URL` in backend tests
+
+`main.py` calls `Base.metadata.create_all(bind=engine)` at **import time**. The `v7-backend-tests` workflow sets `DATABASE_URL: sqlite:///./test.db` in the pytest step so the engine uses a local file instead of trying to reach `postgres-svc` (a Kubernetes DNS name that doesn't exist in GitHub Actions). Individual test cases override the DB to in-memory SQLite anyway via `conftest.py` — this env var just prevents the crash on import.
+
+The v7 frontend E2E job spins up a real `postgres:16-alpine` service container in GitHub Actions and seeds it with `seed.py`, so the full Playwright suite runs against actual PostgreSQL.
+
 ### How to Run (v7)
 
 ```bash
@@ -461,6 +465,18 @@ kubectl exec -it deploy/one-eye-backend -- python seed.py
 # 6. Open the app
 # Frontend: http://localhost:30002
 # Backend API: http://localhost:30001/docs
+```
+
+### Local dev (without Kubernetes)
+
+Pass `DATABASE_URL=sqlite:///./clinic.db` to fall back to SQLite — `database.py` handles both engines:
+
+```bash
+cd v7/backend
+python3 -m venv venv && venv/bin/pip install -r requirements.txt
+venv/bin/python seed.py
+DATABASE_URL=sqlite:///./clinic.db \
+  venv/bin/uvicorn main:app --host 0.0.0.0 --port 8001
 ```
 
 ### Verifying Both Replicas Share Data
