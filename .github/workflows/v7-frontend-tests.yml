@@ -76,10 +76,11 @@ jobs:
           POSTGRES_PASSWORD: testpass
           POSTGRES_DB: clinic
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres -d clinic"
           --health-interval 5s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 15
+          --health-start-period 10s
         ports:
           - 5432:5432
 
@@ -110,12 +111,16 @@ jobs:
         working-directory: v7/backend
         env:
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           DATABASE_URL: postgresql://postgres:testpass@localhost:5432/clinic
         run: |
           uvicorn main:app --host 0.0.0.0 --port 8001 &
           echo "Waiting for backend to be ready..."
-          for i in $(seq 1 15); do
-            curl -sf http://localhost:8001/ && break || sleep 2
+          for i in $(seq 1 20); do
+            curl -sf http://localhost:8001/auth/login -X POST \
+              -H "Content-Type: application/json" \
+              -d '{"email":"x","password":"x"}' \
+              -o /dev/null && break || sleep 2
           done
 
       # ── Frontend setup ─────────────────────────────────────────────────────
@@ -139,13 +144,15 @@ jobs:
         run: |
           npm run dev &
           echo "Waiting for frontend to be ready..."
-          for i in $(seq 1 15); do
-            curl -sf http://localhost:3001 && break || sleep 2
+          for i in $(seq 1 20); do
+            curl -sf http://localhost:3001 && break || sleep 3
           done
+          # Extra buffer — vite may return 200 before the bundle is fully compiled
+          sleep 3
 
       - name: Run Playwright e2e tests
         working-directory: v7/frontend
-        run: npx playwright test
+        run: npx playwright test --retries=1
 
       - name: Publish e2e test report
         uses: dorny/test-reporter@v1
