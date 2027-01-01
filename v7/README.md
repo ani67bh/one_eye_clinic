@@ -1,6 +1,11 @@
 One Eye Clinic — Version 7 (v7)
 ================================================================================
 
+[![v7 Backend Tests](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-backend-tests.yml/badge.svg)](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-backend-tests.yml)
+[![v7 Frontend Tests](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-frontend-tests.yml/badge.svg)](https://github.com/ani67bh/one_eye_clinic/actions/workflows/v7-frontend-tests.yml)
+
+================================================================================
+
 WHAT THIS IS
 ------------
 Builds on v6 (MCP architecture) by replacing SQLite with PostgreSQL, enabling
