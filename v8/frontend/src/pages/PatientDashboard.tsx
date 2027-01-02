@@ -9,6 +9,7 @@ interface Appointment {
   slot_date: string
   start_time: string
   status: string
+  ai_summary: string | null
 }
 
 interface Profile {
@@ -136,22 +137,30 @@ export default function PatientDashboard() {
       {appointments.length === 0
         ? <p style={{ color: '#6b7280' }}>No appointments booked yet.</p>
         : appointments.map(a => (
-          <div key={a.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 16px', marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <strong style={{ fontSize: 14 }}>Dr. {a.doctor.full_name}</strong>
-              <div style={{ color: '#64748b', fontSize: 13, marginTop: 2 }}>{a.slot_date} · {a.start_time}</div>
+          <div key={a.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 16px', marginBottom: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <strong style={{ fontSize: 14 }}>Dr. {a.doctor.full_name}</strong>
+                <div style={{ color: '#64748b', fontSize: 13, marginTop: 2 }}>{a.slot_date} · {a.start_time}</div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>
+                  {a.status}
+                </span>
+                {(a.status === 'scheduled' || a.status === 'rescheduled') && (
+                  <button onClick={() => cancel(a.id)}
+                    style={{ fontSize: 12, padding: '4px 10px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, cursor: 'pointer', color: '#dc2626' }}>
+                    Cancel
+                  </button>
+                )}
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>
-                {a.status}
-              </span>
-              {(a.status === 'scheduled' || a.status === 'rescheduled') && (
-                <button onClick={() => cancel(a.id)}
-                  style={{ fontSize: 12, padding: '4px 10px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, cursor: 'pointer', color: '#dc2626' }}>
-                  Cancel
-                </button>
-              )}
-            </div>
+            {a.ai_summary && (
+              <div style={{ marginTop: 10, padding: '10px 12px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 6, fontSize: 13, color: '#14532d', lineHeight: 1.6 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#16a34a' }}>Visit Summary: </span>
+                {a.ai_summary}
+              </div>
+            )}
           </div>
         ))
       }

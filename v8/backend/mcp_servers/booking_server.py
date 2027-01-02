@@ -188,6 +188,38 @@ def reschedule_appointment(patient_name: str, new_slot_date: str, new_slot_time:
         db.close()
 
 
+# ── Tool: save_visit_summary ─────────────────────────────────────────────────
+
+@mcp.tool()
+def save_visit_summary(appointment_id: int, summary: str) -> str:
+    """
+    Save a doctor's visit summary for an appointment. No confirmation required —
+    this is a text update only and does not affect scheduling or billing.
+
+    Args:
+        appointment_id: The appointment ID to attach the summary to
+        summary:        The visit summary text
+
+    Returns:
+        Confirmation with patient name and appointment details.
+    """
+    db = _db()
+    try:
+        appt = db.get(Appointment, appointment_id)
+        if not appt:
+            return f"Appointment {appointment_id} not found."
+        appt.ai_summary = summary
+        db.commit()
+        patient = db.get(Patient, appt.patient_id)
+        slot    = db.get(TimeSlot, appt.timeslot_id)
+        return (
+            f"✅ Visit summary saved for {patient.full_name if patient else 'patient'} "
+            f"(appointment {appointment_id}, {slot.slot_date if slot else 'N/A'})."
+        )
+    finally:
+        db.close()
+
+
 # ── Read tools (fallback when postgres-reader MCP is unavailable) ─────────────
 
 @mcp.tool()

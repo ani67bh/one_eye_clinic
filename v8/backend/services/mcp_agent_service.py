@@ -199,6 +199,7 @@ def _resolve_server(tool_name: str, server_params: dict) -> str:
     booking_tools = {
         "book_appointment", "cancel_appointment", "reschedule_appointment",
         "get_available_slots", "get_patient_appointments", "get_patient_info",
+        "save_visit_summary",
     }
     health_tools  = {
         "get_test_types", "check_lab_availability", "order_test",
