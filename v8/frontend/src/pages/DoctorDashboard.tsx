@@ -35,6 +35,7 @@ export default function DoctorDashboard() {
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
   const [summaryAppt, setSummaryAppt] = useState<Appointment | null>(null)
   const [summaryText, setSummaryText] = useState('')
+  const [summaryPatient, setSummaryPatient] = useState<Patient | null>(null)
   const [savingText, setSavingText] = useState('')
 
   function fetchAppointments(date?: string) {
@@ -67,6 +68,7 @@ export default function DoctorDashboard() {
       fetchAppointments(filterDate || undefined)
       setSummaryAppt(null)
       setSummaryText('')
+      setSummaryPatient(null)
       setSavingText('✅ Saved and synced to City Care Lab')
       setTimeout(() => setSavingText(''), 3000)
     } catch {
@@ -131,7 +133,12 @@ export default function DoctorDashboard() {
                 style={{ fontSize: 12, padding: '3px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 4, cursor: 'pointer', color: '#2563eb' }}>
                 View Medical Record
               </button>
-              <button onClick={() => { setSummaryAppt(a); setSummaryText(a.ai_summary || '') }}
+              <button onClick={async () => {
+                setSummaryAppt(a)
+                setSummaryText(a.ai_summary || '')
+                const { data } = await api.get(`/patients/${a.patient.id}`)
+                setSummaryPatient(data)
+              }}
                 style={{ fontSize: 12, padding: '3px 10px', background: '#fefce8', border: '1px solid #fde68a', borderRadius: 4, cursor: 'pointer', color: '#92400e' }}>
                 {a.ai_summary ? 'Edit Summary' : 'Write Summary'}
               </button>
@@ -147,11 +154,21 @@ export default function DoctorDashboard() {
             <strong style={{ fontSize: 14, color: '#92400e' }}>
               📝 Visit Summary — {summaryAppt.patient.full_name} ({summaryAppt.slot_date} {summaryAppt.start_time})
             </strong>
-            <button onClick={() => setSummaryAppt(null)}
+            <button onClick={() => { setSummaryAppt(null); setSummaryPatient(null) }}
               style={{ fontSize: 12, padding: '3px 10px', border: '1px solid #fde68a', borderRadius: 4, cursor: 'pointer', background: '#fff' }}>
               Cancel
             </button>
           </div>
+          {summaryPatient?.medical_notes && (
+            <div style={{ marginBottom: 12, background: '#fff', border: '1px solid #fde68a', borderRadius: 6, padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, color: '#92400e', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>
+                📋 Patient Medical Notes (for reference)
+              </div>
+              <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+                {summaryPatient.medical_notes}
+              </div>
+            </div>
+          )}
           <textarea
             value={summaryText}
             onChange={e => setSummaryText(e.target.value)}
