@@ -1,0 +1,23 @@
+# ── PostgreSQL Service ────────────────────────────────────────────────────────
+# ClusterIP (the default) — only reachable inside the cluster.
+# Backend pods connect to Postgres at hostname "postgres-svc" on port 5432.
+# That hostname is what's in the DATABASE_URL:
+#   postgresql://postgres:<password>@postgres-svc:5432/clinic
+#
+# No NodePort needed — the database should NOT be directly reachable from
+# outside the cluster in production.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-svc
+
+spec:
+  type: ClusterIP   # Internal-only — intentional
+  selector:
+    app: postgres
+
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432

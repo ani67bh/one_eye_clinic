@@ -1,0 +1,79 @@
+# ── PostgreSQL Deployment ─────────────────────────────────────────────────────
+# Single-replica Postgres — the shared database all backend pods connect to.
+# This is what fixes the v6 problem: instead of each pod having its own
+# SQLite file, every backend pod connects to this one central Postgres server.
+#
+# replicas: 1 is intentional here. Postgres itself needs special coordination
+# to run multiple read/write primaries (Patroni, Citus, etc.) — that's out of
+# scope. The *backend* scales to multiple replicas; the *database* stays at 1.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  labels:
+    app: postgres
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: postgres
+
+  template:
+    metadata:
+      labels:
+        app: postgres
+
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine   # Alpine variant — smaller image (~50 MB vs ~400 MB)
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 5432
+
+          env:
+            # These match the DATABASE_URL in the backend deployment:
+            # postgresql://postgres:postgres@postgres-svc:5432/clinic
+            - name: POSTGRES_USER
+              value: "postgres"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: one-eye-backend-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              value: "clinic"
+
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data   # Where Postgres writes its data files
+
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "clinic"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "clinic"]
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc   # The PVC defined in postgres-pvc.yaml

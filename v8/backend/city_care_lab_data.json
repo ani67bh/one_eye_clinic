@@ -1,0 +1,22 @@
+{
+  "Priya Sharma|Visit Summary (Appt #2)": {
+    "value": "Patient has glycomia...Need immediate surgery within one month",
+    "status": "Doctor Report",
+    "reference": "Recorded 2026-12-26 12:53 UTC"
+  },
+  "Arjun Mehta|Visit Summary (Appt #3)": {
+    "value": "Eyes heavily swollen...please eye tests immediately",
+    "status": "Doctor Report",
+    "reference": "Recorded 2026-12-26 21:23 UTC"
+  },
+  "Arjun Mehta|HbA1c (Ordered)": {
+    "value": "Ordered \u2014 results expected by 2026-12-29",
+    "status": "Pending",
+    "reference": "Ref: LAB-5882"
+  },
+  "Priya Sharma|HbA1c (Ordered)": {
+    "value": "Ordered \u2014 results expected by 2026-12-28",
+    "status": "Pending",
+    "reference": "Ref: LAB-5165"
+  }
+}

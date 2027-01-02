@@ -1,0 +1,71 @@
+name: v8 Backend Tests
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'v8/backend/**'
+      - '.github/workflows/v8-backend-tests.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'v8/backend/**'
+      - '.github/workflows/v8-backend-tests.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      contents: read
+    defaults:
+      run:
+        working-directory: v8/backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: v8/backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install test dependencies
+        run: pip install pytest pytest-asyncio httpx pytest-html
+
+      - name: Run pytest
+        env:
+          DATABASE_URL: sqlite:///./test.db
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+        run: |
+          pytest tests/ \
+            --tb=short \
+            -v \
+            --junitxml=test-results/junit.xml \
+            --html=test-results/report.html \
+            --self-contained-html
+
+      - name: Publish test report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: v8 Backend Test Results
+          path: v8/backend/test-results/junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8-backend-test-report
+          path: |
+            v8/backend/test-results/report.html
+            v8/backend/test-results/junit.xml
+          retention-days: 14

@@ -1,0 +1,21 @@
+# ── PersistentVolumeClaim ─────────────────────────────────────────────────────
+# A PVC requests durable storage from the cluster. Without this, the Postgres
+# pod would lose all data every time it restarts (the container filesystem is
+# ephemeral by default).
+#
+# Docker Desktop automatically provisions a PersistentVolume to satisfy PVCs
+# using the "hostpath" storage class — no manual setup needed locally.
+# On a cloud cluster (EKS, GKE, AKS), the cloud provider fulfills the PVC
+# with a managed disk automatically.
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce   # Mounted by one node at a time — correct for a single Postgres pod.
+                      # For multi-AZ HA you'd use ReadWriteMany (requires NFS or cloud file storage).
+  resources:
+    requests:
+      storage: 1Gi    # 1 GiB — plenty for a dev/demo clinic database.

@@ -1,0 +1,30 @@
+# Python bytecode — generated at runtime, not needed in image
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Virtual environment — dependencies are installed via pip inside the image
+venv/
+.venv/
+
+# Secrets — NEVER copy .env into an image
+.env
+*.env
+
+# Local database files — use a volume mount instead
+clinic.db
+city_care_lab_data.json
+
+# Test suite — no need in a production image
+tests/
+test-results/
+
+# Git history
+.git/
+.gitignore
+
+# IDE config
+.vscode/
+.idea/
