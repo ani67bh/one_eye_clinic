@@ -279,7 +279,15 @@ async def _run_agent(message: str, session_id: str) -> dict:
             msg_type = getattr(msg, "type", "")
             if msg_type == "tool":
                 if new_tool_calls:
-                    new_tool_calls[-1]["result"] = str(msg.content)[:500]
+                    # Extract plain text from content blocks so PENDING_CONFIRMATION
+                    # prefix survives the conversion.
+                    content = msg.content
+                    if isinstance(content, list):
+                        parts = [c.get("text", "") if isinstance(c, dict) else str(c) for c in content]
+                        result_text = "".join(parts).strip()
+                    else:
+                        result_text = str(content)
+                    new_tool_calls[-1]["result"] = result_text[:500]
             elif msg_type == "ai" and not (hasattr(msg, "tool_calls") and msg.tool_calls):
                 content = msg.content
                 if content:
