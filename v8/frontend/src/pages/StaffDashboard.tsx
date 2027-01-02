@@ -101,9 +101,10 @@ export default function StaffDashboard() {
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
+                  <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, marginRight: 6 }}>#{idx + 1}</span>
                   <strong style={{ fontSize: 14 }}>{a.patient.full_name}</strong>
                   <span style={{ fontSize: 12, color: '#64748b', marginLeft: 10 }}>with Dr. {a.doctor.full_name}</span>
-                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{a.slot_date} · {a.start_time}</div>
+                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, marginLeft: 20 }}>{a.slot_date} · {a.start_time}</div>
                 </div>
                 <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', marginTop: 2 }}>
                   {a.status}

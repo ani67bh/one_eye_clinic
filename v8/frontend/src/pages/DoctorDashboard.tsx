@@ -99,10 +99,11 @@ export default function DoctorDashboard() {
 
       {appointments.length === 0
         ? <p style={{ color: '#6b7280' }}>No appointments{filterDate ? ` on ${filterDate}` : ''}.</p>
-        : appointments.map(a => (
+        : appointments.map((a, idx) => (
           <div key={a.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 16px', marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
+                <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, marginRight: 6 }}>#{idx + 1}</span>
                 <strong style={{ fontSize: 15 }}>{a.patient.full_name}</strong>
                 <span style={{ color: '#64748b', fontSize: 13, marginLeft: 10 }}>{a.slot_date} · {a.start_time}</span>
               </div>

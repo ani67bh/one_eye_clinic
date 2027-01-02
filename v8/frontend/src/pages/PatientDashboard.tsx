@@ -136,12 +136,13 @@ export default function PatientDashboard() {
 
       {appointments.length === 0
         ? <p style={{ color: '#6b7280' }}>No appointments booked yet.</p>
-        : appointments.map(a => (
+        : appointments.map((a, idx) => (
           <div key={a.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 16px', marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
+                <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, marginRight: 8 }}>#{idx + 1}</span>
                 <strong style={{ fontSize: 14 }}>Dr. {a.doctor.full_name}</strong>
-                <div style={{ color: '#64748b', fontSize: 13, marginTop: 2 }}>{a.slot_date} · {a.start_time}</div>
+                <div style={{ color: '#64748b', fontSize: 13, marginTop: 2, marginLeft: 20 }}>{a.slot_date} · {a.start_time}</div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>
