@@ -60,7 +60,7 @@ export default function StaffDashboard() {
         <div>
           <h2 style={{ margin: 0, fontSize: 24 }}>One Eye Clinic</h2>
           <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 14 }}>
-            v6 — MCP Agent + Partner Integration · {fullName}
+            v8 — Domain MCP + HiTL · {fullName}
           </p>
         </div>
         <button onClick={handleLogout}

@@ -79,7 +79,7 @@ export default function DoctorDashboard() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
           <h2 style={{ margin: 0 }}>{fullName}</h2>
-          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>Doctor Dashboard — v6</p>
+          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>Doctor Dashboard — v8</p>
         </div>
         <button onClick={() => { logout(); navigate('/login') }}
           style={{ padding: '7px 16px', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer', background: '#fff', fontSize: 13 }}>
