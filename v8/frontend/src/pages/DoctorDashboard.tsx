@@ -33,6 +33,9 @@ export default function DoctorDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [filterDate, setFilterDate] = useState('')
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
+  const [selectedPatientAppts, setSelectedPatientAppts] = useState<Appointment[]>([])
+  const [selectedPatientLab, setSelectedPatientLab] = useState('')
+  const [loadingRecord, setLoadingRecord] = useState(false)
   const [summaryAppt, setSummaryAppt] = useState<Appointment | null>(null)
   const [summaryText, setSummaryText] = useState('')
   const [summaryPatient, setSummaryPatient] = useState<Patient | null>(null)
@@ -51,8 +54,23 @@ export default function DoctorDashboard() {
   }
 
   async function viewPatient(patientId: number) {
-    const { data } = await api.get(`/patients/${patientId}`)
-    setSelectedPatient(data)
+    setLoadingRecord(true)
+    setSelectedPatientAppts([])
+    setSelectedPatientLab('')
+    const { data: patient } = await api.get(`/patients/${patientId}`)
+    setSelectedPatient(patient)
+    // Fetch appointments for this patient
+    const { data: appts } = await api.get('/appointments', { params: { patient_id: patientId } })
+    setSelectedPatientAppts(appts)
+    // Fetch lab results via agent
+    try {
+      const { data: lab } = await api.post('/agent/chat', {
+        message: `Get all lab results for ${patient.full_name}`,
+        session_id: `doctor-record-${patientId}-${Date.now()}`,
+      })
+      setSelectedPatientLab(lab.reply || '')
+    } catch { setSelectedPatientLab('') }
+    setLoadingRecord(false)
   }
 
   async function saveVisitSummary() {
@@ -187,7 +205,7 @@ export default function DoctorDashboard() {
         <div style={{ marginTop: 24, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <h3 style={{ margin: 0, fontSize: 16 }}>📋 {selectedPatient.full_name}</h3>
-            <button onClick={() => setSelectedPatient(null)}
+            <button onClick={() => { setSelectedPatient(null); setSelectedPatientAppts([]); setSelectedPatientLab('') }}
               style={{ fontSize: 12, padding: '3px 10px', border: '1px solid #e2e8f0', borderRadius: 4, cursor: 'pointer', background: '#f8fafc' }}>
               Close
             </button>
@@ -196,11 +214,45 @@ export default function DoctorDashboard() {
             <div><span style={{ color: '#64748b' }}>Date of Birth:</span> {selectedPatient.date_of_birth}</div>
             <div><span style={{ color: '#64748b' }}>Contact:</span> {selectedPatient.contact_number}</div>
           </div>
-          <div>
-            <div style={{ fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Medical Notes</div>
-            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.7, color: '#1e293b', whiteSpace: 'pre-wrap', minHeight: 60 }}>
+
+          {/* Medical Notes */}
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Medical Notes</div>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.7, color: '#1e293b', whiteSpace: 'pre-wrap', minHeight: 40 }}>
               {selectedPatient.medical_notes || 'No medical notes recorded.'}
             </div>
+          </div>
+
+          {/* Appointment History with Visit Summaries */}
+          {selectedPatientAppts.length > 0 && (
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Appointment History</div>
+              {selectedPatientAppts.map((a, i) => (
+                <div key={a.id} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 14px', marginBottom: 6, fontSize: 13 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span><span style={{ color: '#94a3b8', fontWeight: 600, marginRight: 6 }}>#{i + 1}</span>{a.slot_date} · {a.start_time}</span>
+                    <span style={{ color: STATUS_COLOR[a.status] || '#374151', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>{a.status}</span>
+                  </div>
+                  {a.ai_summary && (
+                    <div style={{ marginTop: 6, padding: '6px 10px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 4, fontSize: 12, color: '#14532d', lineHeight: 1.6 }}>
+                      <strong>Visit Summary: </strong>{a.ai_summary}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Lab Results */}
+          <div>
+            <div style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>City Care Lab Results</div>
+            {loadingRecord
+              ? <p style={{ color: '#64748b', fontSize: 13 }}>Fetching lab results…</p>
+              : selectedPatientLab
+                ? <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.7, color: '#1e293b', whiteSpace: 'pre-wrap' }}
+                    dangerouslySetInnerHTML={{ __html: selectedPatientLab.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }} />
+                : <p style={{ color: '#94a3b8', fontSize: 13 }}>No lab results found.</p>
+            }
           </div>
         </div>
       )}
