@@ -31,5 +31,6 @@ class AppointmentResponse(BaseModel):
     start_time: str
     status: str
     booked_at: datetime
+    ai_summary: Optional[str] = None
 
     model_config = {"from_attributes": True}
