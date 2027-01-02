@@ -244,34 +244,34 @@ async def _run_agent(message: str, session_id: str) -> dict:
     reply = "I encountered an error processing your request."
     start_ms = int(time.time() * 1000)
 
-    async with MultiServerMCPClient(server_params) as client:
-        tools = await client.get_tools()
-        llm = ChatGoogleGenerativeAI(
-            model="gemini-3.5-flash-lite",
-            google_api_key=os.getenv("GOOGLE_API_KEY"),
-            temperature=0,
-        )
-        agent  = create_react_agent(llm, tools)
-        result = await agent.ainvoke({"messages": messages})
+    client = MultiServerMCPClient(server_params)
+    tools  = await client.get_tools()
+    llm = ChatGoogleGenerativeAI(
+        model="gemini-3.5-flash-lite",
+        google_api_key=os.getenv("GOOGLE_API_KEY"),
+        temperature=0,
+    )
+    agent  = create_react_agent(llm, tools)
+    result = await agent.ainvoke({"messages": messages})
 
-        for msg in result.get("messages", []):
-            if hasattr(msg, "tool_calls") and msg.tool_calls:
-                for tc in msg.tool_calls:
-                    new_tool_calls.append({
-                        "server": _resolve_server(tc.get("name", ""), server_params),
-                        "tool":   tc.get("name", ""),
-                        "args":   tc.get("args", {}),
-                        "result": None,
-                    })
-            if hasattr(msg, "content") and msg.content:
-                msg_type = getattr(msg, "type", "")
-                if msg_type == "tool":
-                    if new_tool_calls:
-                        new_tool_calls[-1]["result"] = str(msg.content)[:500]
-                elif msg_type == "ai" and not (hasattr(msg, "tool_calls") and msg.tool_calls):
-                    content = msg.content
-                    if content:
-                        reply = content if isinstance(content, str) else str(content)
+    for msg in result.get("messages", []):
+        if hasattr(msg, "tool_calls") and msg.tool_calls:
+            for tc in msg.tool_calls:
+                new_tool_calls.append({
+                    "server": _resolve_server(tc.get("name", ""), server_params),
+                    "tool":   tc.get("name", ""),
+                    "args":   tc.get("args", {}),
+                    "result": None,
+                })
+        if hasattr(msg, "content") and msg.content:
+            msg_type = getattr(msg, "type", "")
+            if msg_type == "tool":
+                if new_tool_calls:
+                    new_tool_calls[-1]["result"] = str(msg.content)[:500]
+            elif msg_type == "ai" and not (hasattr(msg, "tool_calls") and msg.tool_calls):
+                content = msg.content
+                if content:
+                    reply = content if isinstance(content, str) else str(content)
 
     latency = int(time.time() * 1000) - start_ms
 
