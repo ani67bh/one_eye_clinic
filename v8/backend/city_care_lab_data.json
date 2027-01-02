@@ -18,5 +18,10 @@
     "value": "Ordered \u2014 results expected by 2026-12-28",
     "status": "Pending",
     "reference": "Ref: LAB-5165"
+  },
+  "Priya Sharma|Visit Summary (Appt #1)": {
+    "value": "Need immediate eye surgery",
+    "status": "Doctor Report",
+    "reference": "Recorded 2027-01-02 UTC"
   }
 }

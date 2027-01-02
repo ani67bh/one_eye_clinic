@@ -59,12 +59,7 @@ export default function DoctorDashboard() {
     if (!summaryAppt || !summaryText.trim()) return
     setSavingText('Saving…')
     try {
-      await api.post('/agent/chat', {
-        message: `Do both of these:
-1. Call save_visit_summary with appointment_id=${summaryAppt.id} and summary="${summaryText}"
-2. Call add_visit_report with patient_name="${summaryAppt.patient.full_name}", appointment_id=${summaryAppt.id}, and summary="${summaryText}"`,
-        session_id: `visit-summary-${summaryAppt.id}`,
-      })
+      await api.put(`/appointments/${summaryAppt.id}/summary`, { summary: summaryText })
       fetchAppointments(filterDate || undefined)
       setSummaryAppt(null)
       setSummaryText('')
