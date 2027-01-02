@@ -43,23 +43,32 @@ def _get_server_params() -> dict:
     db_url = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@postgres-svc:5432/clinic")
     postgres_url = db_url.replace("postgresql+psycopg2://", "postgresql://")
 
+    # Pass DATABASE_URL explicitly — subprocess may not inherit it from the parent.
+    subprocess_env = {**os.environ, "DATABASE_URL": db_url}
+
     params = {
         "booking": {
             "transport": "stdio",
             "command":   python,
             "args":      [booking],
+            "env":       subprocess_env,
         },
         "health-record": {
             "transport": "stdio",
             "command":   python,
             "args":      [health],
+            "env":       subprocess_env,
         },
-        "postgres-reader": {
+    }
+
+    # Only add Postgres MCP reader when connected to a real PostgreSQL database.
+    # sqlite:// URLs are used in local dev and CI — the npx server doesn't support them.
+    if db_url.startswith("postgresql"):
+        params["postgres-reader"] = {
             "transport": "stdio",
             "command":   "npx",
             "args":      ["-y", "@modelcontextprotocol/server-postgres", postgres_url],
-        },
-    }
+        }
 
     brave_key = os.getenv("BRAVE_API_KEY", "").strip()
     if brave_key:
@@ -187,7 +196,10 @@ def _execute_order_test(details: dict) -> str:
 # ── Server label resolver ─────────────────────────────────────────────────────
 
 def _resolve_server(tool_name: str, server_params: dict) -> str:
-    booking_tools = {"book_appointment", "cancel_appointment", "reschedule_appointment"}
+    booking_tools = {
+        "book_appointment", "cancel_appointment", "reschedule_appointment",
+        "get_available_slots", "get_patient_appointments", "get_patient_info",
+    }
     health_tools  = {
         "get_test_types", "check_lab_availability", "order_test",
         "get_lab_results", "red_flag_check", "generate_visit_summary",
@@ -271,7 +283,14 @@ async def _run_agent(message: str, session_id: str) -> dict:
             elif msg_type == "ai" and not (hasattr(msg, "tool_calls") and msg.tool_calls):
                 content = msg.content
                 if content:
-                    reply = content if isinstance(content, str) else str(content)
+                    if isinstance(content, str):
+                        reply = content
+                    elif isinstance(content, list):
+                        # Gemini returns list of content blocks: [{'type':'text','text':'...'}]
+                        parts = [c.get("text", "") if isinstance(c, dict) else str(c) for c in content]
+                        reply = "".join(parts).strip() or str(content)
+                    else:
+                        reply = str(content)
 
     latency = int(time.time() * 1000) - start_ms
 
@@ -329,15 +348,15 @@ def chat(message: str, session_id: str) -> dict:
         }
 
     try:
-        # Always run in a fresh thread with its own event loop.
-        # asyncio.get_event_loop() raises RuntimeError inside FastAPI's
-        # AnyIO worker threads — don't call it.
         import concurrent.futures
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             return pool.submit(asyncio.run, _run_agent(message, session_id)).result()
     except Exception as e:
+        import traceback
+        tb = traceback.format_exc()
+        print(f"[agent error] {type(e).__name__}: {e}\n{tb}", flush=True)
         return {
-            "reply":          f"Agent error: {e}",
+            "reply":          f"Agent error: {type(e).__name__}: {e}",
             "tool_calls":     [],
             "interrupted":    False,
             "interrupt_data": None,

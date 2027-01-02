@@ -188,5 +188,95 @@ def reschedule_appointment(patient_name: str, new_slot_date: str, new_slot_time:
         db.close()
 
 
+# ── Read tools (fallback when postgres-reader MCP is unavailable) ─────────────
+
+@mcp.tool()
+def get_available_slots(slot_date: str) -> str:
+    """
+    Get available appointment slots for a given date.
+
+    Args:
+        slot_date: Date in YYYY-MM-DD format (e.g. '2027-01-03')
+
+    Returns:
+        List of available time slots.
+    """
+    db = _db()
+    try:
+        doctor = db.query(Doctor).first()
+        if not doctor:
+            return "No doctors found."
+        slots = db.query(TimeSlot).filter_by(
+            doctor_id=doctor.id, slot_date=slot_date, is_available=True
+        ).order_by(TimeSlot.start_time).all()
+        if not slots:
+            return f"No available slots on {slot_date}."
+        lines = [f"Available slots on {slot_date} with Dr. {doctor.full_name}:"]
+        for s in slots:
+            lines.append(f"  - {s.start_time} (slot_id={s.id})")
+        return "\n".join(lines)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def get_patient_appointments(patient_name: str) -> str:
+    """
+    Get all appointments for a patient.
+
+    Args:
+        patient_name: Full or partial patient name
+
+    Returns:
+        List of appointments with dates, times, doctor, and status.
+    """
+    db = _db()
+    try:
+        patient = db.query(Patient).filter(Patient.full_name.ilike(f"%{patient_name}%")).first()
+        if not patient:
+            return f"Patient '{patient_name}' not found."
+        appts = db.query(Appointment).filter_by(patient_id=patient.id).all()
+        if not appts:
+            return f"No appointments found for {patient.full_name}."
+        lines = [f"Appointments for {patient.full_name}:"]
+        for a in appts:
+            slot   = db.get(TimeSlot, a.timeslot_id)
+            doctor = db.get(Doctor, a.doctor_id)
+            lines.append(
+                f"  - ID={a.id} | {slot.slot_date if slot else 'N/A'} "
+                f"{slot.start_time if slot else ''} | "
+                f"Dr. {doctor.full_name if doctor else 'N/A'} | {a.status.upper()}"
+            )
+        return "\n".join(lines)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def get_patient_info(patient_name: str) -> str:
+    """
+    Get clinical information for a patient (medical notes, conditions, allergies).
+
+    Args:
+        patient_name: Full or partial patient name
+
+    Returns:
+        Patient's medical profile.
+    """
+    db = _db()
+    try:
+        patient = db.query(Patient).filter(Patient.full_name.ilike(f"%{patient_name}%")).first()
+        if not patient:
+            return f"Patient '{patient_name}' not found."
+        return (
+            f"Patient: {patient.full_name}\n"
+            f"DOB: {patient.date_of_birth}\n"
+            f"Contact: {patient.contact_number}\n"
+            f"Medical Notes: {patient.medical_notes or 'None recorded'}"
+        )
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
