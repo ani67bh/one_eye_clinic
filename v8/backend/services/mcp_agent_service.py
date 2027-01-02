@@ -329,12 +329,12 @@ def chat(message: str, session_id: str) -> dict:
         }
 
     try:
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            import concurrent.futures
-            with concurrent.futures.ThreadPoolExecutor() as pool:
-                return pool.submit(asyncio.run, _run_agent(message, session_id)).result()
-        return loop.run_until_complete(_run_agent(message, session_id))
+        # Always run in a fresh thread with its own event loop.
+        # asyncio.get_event_loop() raises RuntimeError inside FastAPI's
+        # AnyIO worker threads — don't call it.
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, _run_agent(message, session_id)).result()
     except Exception as e:
         return {
             "reply":          f"Agent error: {e}",
